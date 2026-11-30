@@ -29,7 +29,7 @@ function loadTS(filename) {
 }
 const { buildPropertyShareMessage, propertyCommissionMessage, propertyWhatsAppShareUrl } = loadTS(path.resolve(__dirname, '../src/utils/propertyShare.ts'))
 const { PropertyShare } = loadTS(path.resolve(__dirname, '../src/components/property/PropertyShare.tsx'))
-const { canSharePropertyPhotos, isDesktopMac, preparePropertyPhotos, sharePreparedPropertyPhotos } = loadTS(path.resolve(__dirname, '../src/services/propertyShare.ts'))
+const { canSharePropertyPhotos, preparePropertyPhotos, sharePreparedPropertyPhotos } = loadTS(path.resolve(__dirname, '../src/services/propertyShare.ts'))
 const { createPhotoArchive } = loadTS(path.resolve(__dirname, '../src/utils/photoArchive.ts'))
 const owner = { id: 'owner', role: 'ADVISOR', firstName: 'Valeria', lastName: 'Rivero', phone: '+59170000000' }
 const listing = {
@@ -174,12 +174,18 @@ test('an unsupported file share never silently sends only the message', async ()
   await assert.rejects(sharePreparedPropertyPhotos(files, 'Casa', 'Mensaje', target), /no permite compartir/)
   assert.equal(dispatched, false)
 })
-test('Mac uses the download workflow without mistaking an iPad for a desktop Mac', () => {
-  assert.equal(isDesktopMac({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15', maxTouchPoints: 0 }), true)
-  assert.equal(isDesktopMac({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15', maxTouchPoints: 5 }), false)
-  assert.equal(isDesktopMac({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148', maxTouchPoints: 5 }), false)
-  assert.equal(isDesktopMac({ userAgent: 'Mozilla/5.0 (Linux; Android 15) Chrome/130.0', maxTouchPoints: 5 }), false)
-  assert.equal(isDesktopMac({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0', maxTouchPoints: 0 }), false)
+test('file sharing follows browser capabilities on Mac and other devices', async () => {
+  const files = [new File(['photo'], 'foto.jpg', { type: 'image/jpeg' })]
+  for (const userAgent of ['Macintosh; Intel Mac OS X', 'iPhone', 'Android', 'Windows NT']) {
+    let payload
+    const supported = { userAgent, canShare: () => true, share: async data => { payload = data } }
+    assert.equal(canSharePropertyPhotos(files, supported), true)
+    await sharePreparedPropertyPhotos(files, 'Casa', 'Mensaje', supported)
+    assert.equal(payload.files, files)
+    assert.equal(canSharePropertyPhotos(files, { ...supported, canShare: () => false }), false)
+  }
+  assert.equal(canSharePropertyPhotos(files, {}), false)
+  assert.equal(canSharePropertyPhotos(files, { share() {}, canShare() { throw new Error('blocked') } }), false)
 })
 test('download archive opens as a real ZIP and preserves all photo bytes and Unicode filenames', async () => {
   const archive = await createPhotoArchive([new File(['first photo'], 'fotografía-1.jpg'), new File(['second photo'], 'foto-2.png')])

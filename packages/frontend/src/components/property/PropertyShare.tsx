@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import type { User } from '@shared/types'
 import { Icon } from '@/components/ui/Icon'
 import { buildPropertyShareMessage, canShareOwnProperty, propertyCommissionMessage, propertyWhatsAppShareUrl, type ShareableProperty } from '@/utils/propertyShare'
-import { canSharePropertyPhotos, isDesktopMac, preparePropertyPhotos, sharePreparedPropertyPhotos } from '@/services/propertyShare'
+import { canSharePropertyPhotos, preparePropertyPhotos, sharePreparedPropertyPhotos } from '@/services/propertyShare'
 import { createPhotoArchive } from '@/utils/photoArchive'
 import './PropertyShare.css'
 
@@ -39,10 +39,9 @@ function PropertyShareDialog({ property, user, onClose }: { property: ShareableP
   const outgoingMessage = [message.trim(), includeCommission && commission].filter(Boolean).join('\n\n')
   const selectedImages = useMemo(() => images.filter(url => selected.has(url)), [images, selected])
   const selectedCount = selectedImages.length
-  const macDesktop = useMemo(() => isDesktopMac(), [])
-  // General file-sharing support doesn't guarantee WhatsApp is a registered target.
-  const canSharePhotos = useMemo(() => !macDesktop && !nativeFailed && canSharePropertyPhotos(files), [files, nativeFailed, macDesktop])
-  const photoShareIsPrimary = selectedCount > 0 && !macDesktop && !nativeFailed && (!files || canSharePhotos)
+  // Check actual file-sharing support on every platform, including macOS.
+  const canSharePhotos = useMemo(() => !nativeFailed && canSharePropertyPhotos(files), [files, nativeFailed])
+  const photoShareIsPrimary = selectedCount > 0 && !nativeFailed && (!files || canSharePhotos)
 
   useEffect(() => {
     alive.current = true
@@ -93,7 +92,7 @@ function PropertyShareDialog({ property, user, onClose }: { property: ShareableP
     } catch (failure) {
       if (alive.current && !(failure instanceof Error && failure.name === 'AbortError')) {
         setNativeFailed(true)
-        setError('Descarga las fotos para adjuntarlas en WhatsApp.')
+        setError('El navegador no pudo compartir las fotos directamente. Puedes descargarlas para adjuntarlas en WhatsApp.')
       }
     } finally { if (alive.current) setSharing(false) }
   }
@@ -148,6 +147,8 @@ function PropertyShareDialog({ property, user, onClose }: { property: ShareableP
           <span className="property-share-photo-check" aria-hidden="true">{selected.has(url) && <Icon name="check" width="15" height="15" />}</span><span className="property-share-photo-number" aria-hidden="true">{index + 1}</span>
         </label>)}</div> : <div className="property-share-empty"><Icon name="photos" width="30" height="30" /><p>Sin fotos. Comparte solo el mensaje.</p></div>}
         <div className="property-share-photo-status" role="status">{selectedCount > 0 ? <><Icon name={preparing ? 'photos' : files ? 'check' : 'close'} width="16" height="16" />{preparing ? 'Preparando fotos…' : files ? `${selectedCount} ${selectedCount === 1 ? 'foto lista' : 'fotos listas'}` : 'No se pudieron preparar las fotos'}</> : 'Toca las fotos que quieras incluir'}</div>
+        {files && canSharePhotos && <p className="property-share-photo-status">Elige WhatsApp en el menú de compartir. Si no aparece, prueba desde el celular con WhatsApp instalado.</p>}
+        {files && !canSharePhotos && !nativeFailed && <p className="property-share-photo-status">Este navegador no permite compartir estas fotos directamente. Prueba desde el celular con WhatsApp instalado.</p>}
         {selectedCount > 0 && !photoShareIsPrimary && <details className="property-share-help"><summary>¿Cómo agrego las fotos?<Icon name="chevronRight" width="16" height="16" /></summary><ol>
           <li><Icon name="download" /><span>Descarga las fotos</span></li><li><Icon name="photos" /><span>Abre el archivo ZIP</span></li><li><Icon name="whatsapp" fill="currentColor" stroke="none" /><span>Arrástralas al chat de WhatsApp</span></li>
         </ol></details>}

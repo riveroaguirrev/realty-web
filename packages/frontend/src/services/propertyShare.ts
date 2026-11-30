@@ -2,10 +2,6 @@ const extensions: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': '
 const MAX_TOTAL_BYTES = 32 * 1024 * 1024
 
 type FileShareTarget = Pick<Navigator, 'share' | 'canShare'>
-export function isDesktopMac(device: Pick<Navigator, 'userAgent' | 'maxTouchPoints'> = navigator): boolean {
-  return /Macintosh|Mac OS X/.test(device.userAgent) && !(device.maxTouchPoints > 1)
-}
-
 export function canSharePropertyPhotos(files: File[] | null, target: FileShareTarget = navigator): boolean {
   try { return !!files?.length && typeof target.share === 'function' && !!target.canShare?.({ files }) }
   catch { return false }
