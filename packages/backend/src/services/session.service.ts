@@ -15,14 +15,32 @@ export function sessionId(token: string): string {
   return id
 }
 export function sessionIsAllowed(
-  advisor: { userRole: string; activeSessionId: string | null; status: string },
+  advisor: { userRole: string; role: string; activeSessionId: string | null; status: string },
   session: { id: string; advisorId: string; revokedAt: Date | null } | null,
   userId: string,
 ): boolean {
   return !!session && session.advisorId === userId && !session.revokedAt &&
     advisor.status !== 'BLOCKED' && advisor.status !== 'INACTIVE' &&
-    (advisor.userRole === 'BUYER' || advisor.activeSessionId === session.id)
+    (advisor.userRole === 'BUYER' || advisor.role === 'DIRECTOR' || advisor.activeSessionId === session.id)
 }
+
+export function advisorSessionLimit(advisor: { role: string }): 1 | 2 {
+  return advisor.role === 'DIRECTOR' ? 2 : 1
+}
+
+export async function isAuthorizedBrowser(
+  db: Pick<Prisma.TransactionClient, 'accountSession'>,
+  advisor: { id: string; role: string; authorizedBrowserHash: string | null },
+  browserHash: string,
+) {
+  if (advisor.authorizedBrowserHash === browserHash) return true
+  if (advisorSessionLimit(advisor) === 1) return false
+  return !!await db.accountSession.findFirst({
+    where: { advisorId: advisor.id, browserHash, revokedAt: null },
+    select: { id: true },
+  })
+}
+
 export async function activateSession(
   tx: Prisma.TransactionClient, userId: string, id: string, browserHash: string, revokeAll = false, trustedBrowserOnly = false,
 ) {
@@ -30,15 +48,30 @@ export async function activateSession(
   await tx.$queryRaw`SELECT "id" FROM "Advisor" WHERE "id" = ${userId} FOR UPDATE`
   const advisor = await tx.advisor.findUniqueOrThrow({ where: { id: userId } })
   if (advisor.status === 'BLOCKED' || advisor.status === 'INACTIVE') throw Errors.ACCOUNT_BLOCKED
-  if (trustedBrowserOnly && advisor.userRole === 'ADVISOR' && advisor.authorizedBrowserHash !== browserHash) {
+  if (trustedBrowserOnly && advisor.userRole === 'ADVISOR' && !await isAuthorizedBrowser(tx, advisor, browserHash)) {
     throw new ApiError(409, 'DEVICE_VERIFICATION_REQUIRED', 'El navegador autorizado cambió. Inicia sesión de nuevo para solicitar un código.')
-  }
-  if (advisor.userRole === 'ADVISOR' || revokeAll) {
-    await tx.accountSession.updateMany({ where: { advisorId: userId, revokedAt: null, id: { not: id } }, data: { revokedAt: new Date() } })
   }
   // Never reactivate an old revoked JWT through refresh or replay.
   const existing = await tx.accountSession.findUnique({ where: { id } })
-  if (existing?.revokedAt || (existing && existing.advisorId !== userId)) throw Errors.SESSION_REPLACED
+  if (existing?.revokedAt || (existing && (existing.advisorId !== userId || existing.browserHash !== browserHash))) {
+    throw Errors.SESSION_REPLACED
+  }
+
+  const previousSessions = { advisorId: userId, revokedAt: null, id: { not: id } }
+  if (revokeAll || (advisor.userRole === 'ADVISOR' && advisorSessionLimit(advisor) === 1)) {
+    await tx.accountSession.updateMany({ where: previousSessions, data: { revokedAt: new Date() } })
+  } else if (advisor.userRole === 'ADVISOR') {
+    // Keep the newest session in another browser. Signing in again in the same browser uses the same slot.
+    const keep = await tx.accountSession.findFirst({
+      where: { ...previousSessions, browserHash: { not: browserHash } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: { id: true },
+    })
+    await tx.accountSession.updateMany({
+      where: { ...previousSessions, id: { notIn: keep ? [id, keep.id] : [id] } },
+      data: { revokedAt: new Date() },
+    })
+  }
   await tx.accountSession.upsert({
     where: { id }, update: {}, create: { id, advisorId: userId, browserHash },
   })

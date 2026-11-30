@@ -60,7 +60,11 @@ export function Verify() {
   return <AuthLayout variant="verification" title={grant ? 'Elige tu nueva contraseña' : pending.purpose === 'device' ? 'Autoriza este navegador' : 'Verifica tu correo'}
     description={grant ? 'Confirma tu nueva contraseña.' : ''}>
     {!grant && <div className="verify-recipient"><p>Introduce el código enviado a</p><strong>{pending.email}</strong></div>}
-    {pending.purpose === 'device' && !grant && <p className="verify-device-note">Al continuar, se cerrará tu sesión anterior.</p>}
+    {pending.purpose === 'device' && !grant && <p className="verify-device-note">
+      {pending.sessionLimit === 2
+        ? 'Puedes tener dos sesiones activas. Si ya tienes dos, se cerrará la más antigua.'
+        : 'Al continuar, se cerrará tu sesión anterior.'}
+    </p>}
     <FormError errors={grant ? errors : Object.fromEntries(Object.entries(errors).filter(([key]) => key !== 'code'))} />
     {notice && <p role="status" className="verify-notice"><Icon name="check" width="16" height="16" />{notice}</p>}
     {grant ? <form noValidate onSubmit={reset} className="space-y-5">

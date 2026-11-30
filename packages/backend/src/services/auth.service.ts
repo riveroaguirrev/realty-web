@@ -6,7 +6,7 @@ import { serializable } from '@/lib/transactions'
 import { User, SignUpPayload, SignupPendingAuth, AuthPayload, AdvisorRole, Permission, UserRole, AuthResponse, LoginResult } from '@shared/types'
 import { advisorProfileSchema, emailSchema, profileSchema, registerSchema, type ResendInput } from '@shared/validation/auth'
 import { ApiError, Errors } from '@/utils/errors'
-import { activateSession, consumeChallenge, getChallenge, rateLimit, sessionId, sessionIsAllowed } from './session.service'
+import { activateSession, advisorSessionLimit, consumeChallenge, getChallenge, isAuthorizedBrowser, rateLimit, sessionId, sessionIsAllowed } from './session.service'
 
 type AdvisorWithOrg = Prisma.AdvisorGetPayload<{ include: { organization: true } }>
 const expiry = () => new Date(Date.now() + 10 * 60 * 1000)
@@ -63,7 +63,7 @@ export class AuthService {
     if (!data.user.email_confirmed_at) throw Errors.EMAIL_NOT_VERIFIED
     const advisor = await this.ensureProfile(data.user)
     if (advisor.status === 'BLOCKED' || advisor.status === 'INACTIVE') throw Errors.ACCOUNT_BLOCKED
-    if (advisor.userRole === 'ADVISOR' && advisor.authorizedBrowserHash !== browserHash) {
+    if (advisor.userRole === 'ADVISOR' && !await isAuthorizedBrowser(prisma, advisor, browserHash)) {
       await supabase.auth.admin.signOut(data.session.access_token, 'local')
       await rateLimit('mail:' + payload.email, 1, 60)
       const sent = await getSupabaseClient().auth.signInWithOtp({ email: payload.email, options: { shouldCreateUser: false } })
@@ -71,7 +71,7 @@ export class AuthService {
       const challenge = await prisma.authChallenge.create({
         data: { userId: advisor.id, purpose: 'device', email: payload.email, browserHash, expiresAt: expiry(), credentialsVersion: advisor.credentialsVersion },
       })
-      return { status: 'DEVICE_VERIFICATION_REQUIRED', email: payload.email, challengeId: challenge.id }
+      return { status: 'DEVICE_VERIFICATION_REQUIRED', email: payload.email, challengeId: challenge.id, sessionLimit: advisorSessionLimit(advisor) }
     }
     return this.authorize(data.session, advisor.id, browserHash, false, true)
   }

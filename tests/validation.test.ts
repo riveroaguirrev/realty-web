@@ -55,7 +55,7 @@ test('codes are six digits and challenge identifiers are validated', () => {
   }
 })
 test('an unexpired JWT cannot grant access to replaced, unapproved, wrong-account or blocked sessions', () => {
-  const advisor = { userRole: 'ADVISOR', status: 'ACTIVE', activeSessionId: 'latest' }
+  const advisor = { userRole: 'ADVISOR', role: 'AGENT', status: 'ACTIVE', activeSessionId: 'latest' }
   const latest = { id: 'latest', advisorId: 'u', revokedAt: null }
   assert.equal(sessionIsAllowed(advisor, latest, 'u'), true)
   assert.equal(sessionIsAllowed(advisor, { ...latest, id: 'old' }, 'u'), false)
@@ -64,6 +64,9 @@ test('an unexpired JWT cannot grant access to replaced, unapproved, wrong-accoun
   assert.equal(sessionIsAllowed(advisor, { ...latest, revokedAt: new Date() }, 'u'), false)
   assert.equal(sessionIsAllowed({ ...advisor, status: 'BLOCKED' }, latest, 'u'), false)
   assert.equal(sessionIsAllowed({ ...advisor, userRole: 'BUYER' }, { ...latest, id: 'second' }, 'u'), true)
+  const director = { ...advisor, role: 'DIRECTOR' }
+  assert.equal(sessionIsAllowed(director, { ...latest, id: 'second' }, 'u'), true)
+  assert.equal(sessionIsAllowed(director, { ...latest, id: 'third', revokedAt: new Date() }, 'u'), false)
 })
 test('seat reservations count and available seats never become negative', () => {
   assert.equal(availableSeats(3, 1, 1), 1)

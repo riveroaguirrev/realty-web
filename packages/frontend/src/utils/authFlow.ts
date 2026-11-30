@@ -16,11 +16,12 @@ export interface PendingFlow {
   purpose: 'signup' | 'device' | 'recovery'
   email: string
   challengeId?: string
+  sessionLimit?: 1 | 2
   next: string
   sentAt: number
 }
 export function savePending(result: PendingAuth, next: string) {
-  const pending: PendingFlow = { purpose: result.status === 'DEVICE_VERIFICATION_REQUIRED' ? 'device' : 'signup', email: result.email, challengeId: result.challengeId, next, sentAt: Date.now() }
+  const pending: PendingFlow = { purpose: result.status === 'DEVICE_VERIFICATION_REQUIRED' ? 'device' : 'signup', email: result.email, challengeId: result.challengeId, sessionLimit: result.sessionLimit, next, sentAt: Date.now() }
   sessionStorage.setItem('auth-pending', JSON.stringify(pending))
 }
 export function readPending(): PendingFlow | null {

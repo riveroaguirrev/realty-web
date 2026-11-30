@@ -7,7 +7,7 @@ import { authService } from '../packages/backend/src/services/auth.service'
 import { advisorService } from '../packages/backend/src/services/advisor.service'
 import { organizationService } from '../packages/backend/src/services/organization.service'
 import { messageService } from '../packages/backend/src/services/message.service'
-import { activateSession, hashSecret, rateLimit, consumeChallenge } from '../packages/backend/src/services/session.service'
+import { activateSession, hashSecret, rateLimit, consumeChallenge, isAuthorizedBrowser } from '../packages/backend/src/services/session.service'
 import { serializable } from '../packages/backend/src/lib/transactions'
 import { UserRole } from '../packages/shared/src/types'
 import { getSupabaseClient } from '../packages/backend/src/lib/supabase'
@@ -226,4 +226,34 @@ test('concurrent session handovers yield exactly one active advisor session and 
   await assert.rejects(serializable((tx) => consumeChallenge(tx, challenge.id, 'browser', 'device')), { code: 'INVALID_CODE' })
   await rateLimit('rate-test-' + unique, 1, 60)
   await assert.rejects(rateLimit('rate-test-' + unique, 1, 60), { code: 'RATE_LIMITED' })
+})
+
+test('directors keep two browsers and replace only the oldest when authorizing a third', { skip: !integration }, async () => {
+  const director = await prisma.advisor.create({
+    data: { id: randomUUID(), email: 'director-sessions-' + unique + '@example.com', firstName: 'Director', lastName: 'Test', role: 'DIRECTOR', specializations: [] },
+  })
+  const first = randomUUID()
+  const second = randomUUID()
+  const third = randomUUID()
+  const signIn = (id: string, browser: string, trustedBrowserOnly = false, revokeAll = false) =>
+    serializable(tx => activateSession(tx, director.id, id, browser, revokeAll, trustedBrowserOnly))
+  const activeIds = () => prisma.accountSession.findMany({
+    where: { advisorId: director.id, revokedAt: null }, select: { id: true },
+  }).then(sessions => new Set(sessions.map(session => session.id)))
+
+  await signIn(first, 'browser-A')
+  await prisma.accountSession.update({ where: { id: first }, data: { createdAt: new Date(0) } })
+  const withTwoBrowsers = await signIn(second, 'browser-B')
+  assert.deepEqual(await activeIds(), new Set([first, second]))
+  assert.equal(await isAuthorizedBrowser(prisma, withTwoBrowsers, 'browser-A'), true)
+  await assert.rejects(signIn(third, 'browser-C', true), { code: 'DEVICE_VERIFICATION_REQUIRED' })
+  await signIn(third, 'browser-C')
+  assert.deepEqual(await activeIds(), new Set([second, third]))
+
+  const refreshed = randomUUID()
+  await signIn(refreshed, 'browser-B', true)
+  assert.deepEqual(await activeIds(), new Set([refreshed, third]))
+  const afterPasswordChange = randomUUID()
+  await signIn(afterPasswordChange, 'browser-B', false, true)
+  assert.deepEqual(await activeIds(), new Set([afterPasswordChange]))
 })

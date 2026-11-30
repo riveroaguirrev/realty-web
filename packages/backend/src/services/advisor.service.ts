@@ -86,7 +86,14 @@ export class AdvisorService {
       if (advisor.role === 'DIRECTOR' && await tx.advisor.count({ where: { organizationId: orgId, role: 'DIRECTOR' } }) <= 1) {
         throw new ApiError(409, 'LAST_DIRECTOR', 'No puedes retirar al último administrador.')
       }
-      return tx.advisor.update({ where: { id: advisorId }, data: { organizationId: null, role: 'AGENT' } })
+      const updated = await tx.advisor.update({ where: { id: advisorId }, data: { organizationId: null, role: 'AGENT' } })
+      if (advisor.role === 'DIRECTOR') {
+        await tx.accountSession.updateMany({
+          where: { advisorId, revokedAt: null, ...(updated.activeSessionId ? { id: { not: updated.activeSessionId } } : {}) },
+          data: { revokedAt: new Date() },
+        })
+      }
+      return updated
     }, { isolationLevel: 'ReadCommitted' })
   }
   listInvites(orgId: string) {

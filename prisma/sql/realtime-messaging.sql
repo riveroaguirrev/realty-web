@@ -21,7 +21,7 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
     WHERE a.id = auth.uid()::text AND s.id::text = auth.jwt()->>'session_id'
       AND s."revokedAt" IS NULL AND u.email_confirmed_at IS NOT NULL
       AND a.status NOT IN ('BLOCKED', 'INACTIVE')
-      AND (a."userRole" = 'BUYER' OR a."activeSessionId" = s.id)
+      AND (a."userRole" = 'BUYER' OR a.role = 'DIRECTOR' OR a."activeSessionId" = s.id)
   );
 $$;
 REVOKE ALL ON FUNCTION private.application_session_allowed() FROM PUBLIC, anon, authenticated;

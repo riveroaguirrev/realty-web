@@ -66,6 +66,7 @@ export interface PendingAuth {
   status: 'EMAIL_VERIFICATION_REQUIRED' | 'DEVICE_VERIFICATION_REQUIRED'
   email: string
   challengeId?: string
+  sessionLimit?: 1 | 2
 }
 export type LoginResult = AuthResponse | PendingAuth
 export interface RecoveryGrant {
