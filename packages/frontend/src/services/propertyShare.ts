@@ -1,3 +1,5 @@
+import { getPropertyPhotoBlob } from './propertyPhotoCache'
+
 const extensions: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }
 const MAX_TOTAL_BYTES = 32 * 1024 * 1024
 
@@ -27,11 +29,8 @@ export async function preparePropertyPhotos(urls: string[], title: string, signa
     await Promise.all(Array.from({ length: Math.min(3, urls.length) }, async () => {
       while (cursor < urls.length) {
         const index = cursor++
-        const response = await fetch(urls[index], { signal: controller.signal, credentials: 'omit' })
-        if (!response.ok) throw new Error('No pudimos descargar todas las fotos. Intenta prepararlas nuevamente.')
-        const length = Number(response.headers.get('content-length'))
-        if (length > MAX_TOTAL_BYTES) throw new Error('Las fotos superan 32 MB. Selecciona menos fotografías.')
-        const blob = await response.blob()
+        if (controller.signal.aborted) throw new DOMException('Preparación cancelada', 'AbortError')
+        const blob = await getPropertyPhotoBlob(urls[index], controller.signal)
         const type = blob.type.split(';')[0].toLowerCase()
         if (!extensions[type] || !blob.size) throw new Error('Una fotografía no tiene un formato compatible. Desmárcala y vuelve a intentar.')
         total += blob.size

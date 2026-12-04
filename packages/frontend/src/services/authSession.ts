@@ -5,6 +5,7 @@ import { useNotificationStore } from '@/stores/notificationStore'
 import { supabase } from './supabase'
 import { realtimeClient } from './realtime'
 import { requirementNotifications } from './requirements'
+import { clearPropertyPhotoCache } from './propertyPhotoCache'
 
 async function removeDevicePush(token: string | null) {
   if (token && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
@@ -13,6 +14,7 @@ async function removeDevicePush(token: string | null) {
 }
 
 export async function clearSession(message?: string) {
+  clearPropertyPhotoCache()
   await removeDevicePush(useAuthStore.getState().accessToken)
   window.dispatchEvent(new Event('auth:clear-cache'))
   sessionStorage.removeItem('auth-email-change')
@@ -26,6 +28,7 @@ export async function clearSession(message?: string) {
 export async function acceptSession(response: AuthResponse) {
   const previous = useAuthStore.getState().user
   if (previous?.id && previous.id !== response.user.id) {
+    clearPropertyPhotoCache()
     await removeDevicePush(useAuthStore.getState().accessToken)
     useOrganizationStore.getState().clearOrganization()
     useNotificationStore.setState({ notifications: [] })

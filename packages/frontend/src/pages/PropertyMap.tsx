@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/hooks/useAuth'
 import { SearchFiltersComponent, type SearchFilters } from '@/components/property/SearchFilters'
 import { PropertyCard } from '@/components/property/PropertyCard'
+import { PropertyPhoto } from '@/components/property/PropertyPhoto'
 import { Icon } from '@/components/ui/Icon'
 import { searchMapProperties } from '@/services/propertyMap'
 import { inMapBounds, readMapFilters, type MapBounds, type MapProperty } from '@/utils/propertyMap'
@@ -76,7 +77,7 @@ function MapResult({ property, selected, onSelect }: { property: MapProperty; se
   const operation = property.operation === 'RENTAL' ? 'Alquiler' : property.operation === 'ANTICRETIC' ? 'Anticrético' : 'Venta'
   return <article className={`map-result ${selected ? 'is-selected' : ''}`}>
     <button className="map-result-select" onClick={onSelect} aria-pressed={selected} aria-label={`Ver ${property.title} en el mapa`}>
-      <div className="map-result-cover">{property.images?.[0] && !failed ? <img src={property.images[0]} alt="" loading="lazy" onError={() => setFailed(true)} /> : <Icon name="home" width="28" height="28" />}</div>
+      <div className="map-result-cover">{property.images?.[0] && !failed ? <PropertyPhoto src={property.images[0]} size="card" alt="" loading="lazy" onError={() => setFailed(true)} /> : <Icon name="home" width="28" height="28" />}</div>
       <div className="map-result-copy"><span className="map-result-operation">{operation} · {PROPERTY_TYPES[property.type] || property.type}</span><strong>{formatPrice(property.price, property.currency)}</strong><h3>{property.title}</h3><span className="map-result-city">{property.city}{property.region && property.region !== property.city ? `, ${property.region}` : ''}</span><span className="map-result-specs">{property.bedrooms != null && `${property.bedrooms} hab. · `}{property.areaSquareMeters != null && `${Number(property.areaSquareMeters).toLocaleString('es-BO')} m²`}</span></div>
     </button>
     <div className="map-result-actions"><span><Icon name="pin" width="13" height="13" />{selected ? 'Seleccionada en el mapa' : 'Ver en el mapa'}</span><Link to={`/properties/${property.id}`}>Ver ficha <Icon name="arrow" width="14" height="14" /></Link></div>

@@ -5,6 +5,7 @@ import { Icon } from '@/components/ui/Icon'
 import { buildPropertyShareMessage, canShareOwnProperty, propertyCommissionMessage, propertyWhatsAppShareUrl, type ShareableProperty } from '@/utils/propertyShare'
 import { canSharePropertyPhotos, preparePropertyPhotos, sharePreparedPropertyPhotos } from '@/services/propertyShare'
 import { createPhotoArchive } from '@/utils/photoArchive'
+import { PropertyPhoto } from './PropertyPhoto'
 import './PropertyShare.css'
 
 export function PropertyShare({ property, user }: { property: ShareableProperty; user: User | null }) {
@@ -142,7 +143,7 @@ function PropertyShareDialog({ property, user, onClose }: { property: ShareableP
           {images.length > 0 && <button type="button" disabled={downloading || sharing} onClick={() => changeSelection(selectedCount === images.length ? new Set() : new Set(images))}>{selectedCount === images.length ? 'Quitar todas' : 'Elegir todas'}</button>}
         </div>
         {images.length ? <div className="property-share-photo-grid" data-count={images.length}>{images.map((url, index) => <label key={url} className={selected.has(url) ? 'is-selected' : ''}>
-          <img src={url} alt={`Fotografía ${index + 1} de ${property.title}`} loading="lazy" />
+          <PropertyPhoto src={url} size="thumbnail" alt={`Fotografía ${index + 1} de ${property.title}`} loading="lazy" />
           <input type="checkbox" aria-label={`Incluir fotografía ${index + 1}`} checked={selected.has(url)} disabled={downloading || sharing} onChange={() => { const next = new Set(selected); if (next.has(url)) next.delete(url); else next.add(url); changeSelection(next) }} />
           <span className="property-share-photo-check" aria-hidden="true">{selected.has(url) && <Icon name="check" width="15" height="15" />}</span><span className="property-share-photo-number" aria-hidden="true">{index + 1}</span>
         </label>)}</div> : <div className="property-share-empty"><Icon name="photos" width="30" height="30" /><p>Sin fotos. Comparte solo el mensaje.</p></div>}

@@ -1,0 +1,6 @@
+{
+  "extends": "../packages/backend/tsconfig.json",
+  "compilerOptions": { "incremental": false },
+  "include": ["backfill-property-images.ts"],
+  "exclude": ["node_modules"]
+}

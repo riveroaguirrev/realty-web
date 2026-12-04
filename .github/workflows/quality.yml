@@ -1,0 +1,54 @@
+name: Realty quality
+on:
+  pull_request:
+  push:
+    branches: [feat/image-traffic-optimization]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate --schema=prisma/schema.prisma
+      - name: Unit and security tests
+        env:
+          TSX_TSCONFIG_PATH: packages/backend/tsconfig.json
+        run: node --import tsx --test tests/*.test.ts
+      - run: npm run type-check --workspace=@realty/frontend && npm run type-check --workspace=@realty/backend
+      - run: npx tsc --project scripts/tsconfig.json --noEmit
+      - run: npm run lint --workspace=@realty/frontend && npm run lint --workspace=@realty/backend
+      - run: npm run build --workspace=@realty/frontend
+      - name: Browser components and image traffic
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test tests/e2e/property-photos.spec.ts
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-failures
+          path: test-results/
+          retention-days: 3
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Isolated Supabase and PostgreSQL integration and browser tests
+        run: npm run test:auth:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: integration-failures
+          path: test-results/
+          retention-days: 3

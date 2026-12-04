@@ -4,24 +4,39 @@ import { prisma } from '@/lib/prisma'
 import { ApiError } from '@/utils/errors'
 import { supabase } from '@/lib/supabase'
 import { ensurePublicImageBucket, imageExtensions } from '@/lib/imageStorage'
+import { propertyPhotoPaths } from '@shared/propertyImages'
+import { createPropertyPhotoVariants, PROPERTY_IMAGE_CACHE_SECONDS } from '@/utils/propertyImageVariants'
 
 const BUCKET_NAME = 'properties'
 
 export class PropertyImageService {
-  async upload(image: { bytes: Buffer; type: string }, advisorId: string): Promise<string> {
+  async upload(image: { bytes: Buffer; type: string }, advisorId: string, preserveFull = false): Promise<string> {
     await ensurePublicImageBucket(BUCKET_NAME)
 
-    const path = `${advisorId}/${randomUUID()}.${imageExtensions[image.type]}`
+    const variants = await createPropertyPhotoVariants(image, preserveFull)
+    const prefix = `${advisorId}/v1-${randomUUID()}`
+    const path = `${prefix}/photo.${imageExtensions[variants.full.type]}`
     const bucket = supabase.storage.from(BUCKET_NAME)
     const url = bucket.getPublicUrl(path).data.publicUrl
-    const { error } = await bucket.upload(path, image.bytes, { contentType: image.type })
-    if (error) throw new Error(`Failed to upload image: ${error.message}`)
-
+    const uploads = [
+      { path, ...variants.full },
+      { path: `${prefix}/thumb.webp`, bytes: variants.thumbnail, type: 'image/webp' },
+      { path: `${prefix}/card.webp`, bytes: variants.card, type: 'image/webp' },
+    ]
     try {
+      // Finish every upload before rollback, including late successful siblings.
+      const results = await Promise.allSettled(uploads.map(async file => {
+        const { error } = await bucket.upload(file.path, file.bytes, {
+          contentType: file.type, cacheControl: String(PROPERTY_IMAGE_CACHE_SECONDS), upsert: false,
+        })
+        if (error) throw new Error(`Failed to upload image: ${error.message}`)
+      }))
+      const failure = results.find(result => result.status === 'rejected')
+      if (failure?.status === 'rejected') throw failure.reason
       await prisma.propertyImage.create({ data: { path, url, uploadedBy: advisorId } })
     } catch (error) {
-      // This request created the unique path. No property can attach it before registration.
-      await bucket.remove([path]).catch(() => undefined)
+      // Unique objects are never exposed before registration succeeds.
+      await bucket.remove(uploads.map(file => file.path)).catch(() => undefined)
       throw error
     }
     return url
@@ -76,7 +91,7 @@ export class PropertyImageService {
         continue
       }
 
-      const { error } = await supabase.storage.from(BUCKET_NAME).remove([image.path])
+      const { error } = await supabase.storage.from(BUCKET_NAME).remove(propertyPhotoPaths(image.path))
       if (error) {
         // Move failed rows to the end so a persistent failure cannot block the queue.
         await prisma.propertyImage.updateMany({ where: { id: image.id }, data: { removedAt: new Date() } })

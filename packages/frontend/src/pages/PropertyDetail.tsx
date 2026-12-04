@@ -1,8 +1,8 @@
 import './PropertyDetail.css'
 import { PropertyLocationMap } from '@/components/map/PropertyLocationMap'
+import { PropertyGallery } from '@/components/property/PropertyGallery'
 import { formatPrice, PROPERTY_TYPES } from '@/utils/propertyPresentation'
 import { Icon } from '@/components/ui/Icon'
-import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { User } from '@shared/types'
@@ -30,7 +30,6 @@ export const PropertyDetail = () => {
 function PropertyDetailView({ id, accessToken, user, session }: { id: string; accessToken: string; user: User | null; session: string }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [selectedImage, setSelectedImage] = useState(0)
   const propertyQuery = useQuery({
     queryKey: ['property-detail', session, id],
     queryFn: ({ signal }) => propertyAPI.get(accessToken, id, signal),
@@ -97,8 +96,7 @@ function PropertyDetailView({ id, accessToken, user, session }: { id: string; ac
             <div className="lg:col-span-2">
               <div className="mb-6">
                 {property.images?.length > 0 ? <>
-                  <img src={property.images[selectedImage]} alt={`${property.title}, fotografía ${selectedImage+1}`} className="gallery-main" />
-                  {property.images.length > 1 && <div className="gallery-thumbs" aria-label="Fotografías de la propiedad">{property.images.map((img: string,index: number) => <button key={index} aria-label={`Ver fotografía ${index+1}`} aria-pressed={selectedImage===index} onClick={() => setSelectedImage(index)}><img src={img} alt="" /></button>)}</div>}
+                  <PropertyGallery images={property.images} title={property.title} />
                 </> : <div className="property-placeholder rounded-xl" style={{ minHeight: 230 }}><Icon name="home" width="42" height="42" /><span>Esta propiedad aún no tiene fotografías</span></div>}
               </div>
 

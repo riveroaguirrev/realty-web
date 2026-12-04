@@ -8,6 +8,7 @@ import { useOrganizationStore } from '@/stores/organizationStore'
 import { useNotificationStore } from '@/stores/notificationStore'
 import { realtimeClient } from '@/services/realtime'
 import { requirementNotifications } from '@/services/requirements'
+import { clearPropertyPhotoCache } from '@/services/propertyPhotoCache'
 
 export function AuthSessionLifecycle() {
   const query = useQueryClient()
@@ -15,6 +16,7 @@ export function AuthSessionLifecycle() {
     let cancelled = false
     let version = 0
     const resetPrivateData = () => {
+      clearPropertyPhotoCache()
       query.clear()
       useOrganizationStore.getState().clearOrganization()
       useNotificationStore.setState({ notifications: [] })
@@ -62,7 +64,7 @@ export function AuthSessionLifecycle() {
       query.clear()
       void clearSession((event as CustomEvent<string>).detail)
     }
-    const clearCache = () => query.clear()
+    const clearCache = () => { clearPropertyPhotoCache(); query.clear() }
     window.addEventListener('auth:invalid', invalid)
     window.addEventListener('auth:clear-cache', clearCache)
     window.addEventListener('focus', restore)

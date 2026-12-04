@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { PropertyPhoto } from './PropertyPhoto'
 import { useRef, useState, type MouseEvent } from 'react'
 import { Icon } from '@/components/ui/Icon'
 import { formatPrice, PROPERTY_TYPES } from '@/utils/propertyPresentation'
@@ -38,7 +39,7 @@ const PropertyCover = ({ id, title, type, images, operationLabel, onClick }: Pic
   }}>
     <Link to={`/properties/${id}`} className="property-cover-link" onClick={navigate} aria-label={`Ver ${title}${images.length ? `, foto ${index + 1} de ${images.length}` : ''}`}>
       {images[index] && !failedImages.has(index)
-        ? <img key={images[index]} src={images[index]} alt={`${title} · foto ${index + 1}`} loading="lazy" onError={() => setFailedImages(current => new Set(current).add(index))} />
+        ? <PropertyPhoto key={images[index]} src={images[index]} size="card" alt={`${title} · foto ${index + 1}`} loading="lazy" onError={() => setFailedImages(current => new Set(current).add(index))} />
         : <div className="property-placeholder"><Icon name="home" width="42" height="42" /><span>{images.length ? 'Foto no disponible' : 'Fotografías próximamente'}</span></div>}
     </Link>
     <span className="property-operation-badge">{operationLabel}</span>
