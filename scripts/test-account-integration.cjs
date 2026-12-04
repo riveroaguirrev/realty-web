@@ -3,6 +3,8 @@ const { spawn, spawnSync } = require('node:child_process')
 const path = require('node:path')
 const { randomBytes } = require('node:crypto')
 const jwt = require('jsonwebtoken')
+const { createClient } = require('@supabase/supabase-js')
+const { PrismaClient } = require('@prisma/client')
 const root = path.resolve(__dirname, '..')
 const prefix = 'realty-accounts-test-' + process.pid + '-' + randomBytes(3).toString('hex')
 const db = prefix + '-db', auth = prefix + '-auth', network = prefix + '-network'
@@ -66,7 +68,8 @@ process.on('SIGINT', () => { cleanup(); process.exit(130) })
 process.on('SIGTERM', () => { cleanup(); process.exit(143) })
 async function main() {
   console.log('Starting isolated account integration tests (ports 59941–59947)')
-  docker(['network', 'create', network])
+  const subnet = process.env.ACCOUNT_TEST_SUBNET
+  docker(['network', 'create', ...(subnet ? ['--subnet', subnet] : []), network])
   networkCreated = true
   docker(['run', '-d', '--name', db, '--label', 'realty.account-tests=true', '--network', network,
     '-e', 'POSTGRES_PASSWORD=' + password, '-p', '127.0.0.1:59941:5432', 'public.ecr.aws/supabase/postgres:17.11.0.002'])
@@ -84,7 +87,7 @@ async function main() {
     GOTRUE_DB_DATABASE_URL: 'postgres://supabase_auth_admin:' + password + '@' + db + ':5432/postgres?sslmode=disable',
     GOTRUE_DB_NAMESPACE: 'auth', GOTRUE_JWT_SECRET: secret, GOTRUE_JWT_ADMIN_ROLES: 'service_role', GOTRUE_JWT_AUD: 'authenticated',
     GOTRUE_JWT_DEFAULT_GROUP_NAME: 'authenticated',
-    GOTRUE_EXTERNAL_EMAIL_ENABLED: 'true', GOTRUE_MAILER_AUTOCONFIRM: 'false',
+    GOTRUE_EXTERNAL_EMAIL_ENABLED: 'true', GOTRUE_MAILER_AUTOCONFIRM: 'false', GOTRUE_DISABLE_SIGNUP: 'true',
     GOTRUE_MAILER_SECURE_EMAIL_CHANGE_ENABLED: 'true', GOTRUE_PASSWORD_MIN_LENGTH: '12',
     GOTRUE_SMTP_ADMIN_EMAIL: 'noreply@example.com', GOTRUE_SMTP_HOST: 'host.docker.internal', GOTRUE_SMTP_PORT: '59944',
     GOTRUE_SMTP_MAX_FREQUENCY: '1s', GOTRUE_RATE_LIMIT_EMAIL_SENT: '1000', GOTRUE_MAILER_OTP_LENGTH: '6', GOTRUE_MAILER_OTP_EXP: '600',
@@ -100,6 +103,16 @@ async function main() {
   await run(['node_modules/prisma/build/index.js', 'db', 'execute', '--schema=prisma/schema.prisma', '--file=prisma/sql/realtime-messaging.sql'])
   await run(['node_modules/tsx/dist/cli.mjs', '--tsconfig', 'packages/backend/tsconfig.json', '--test', 'tests/validation.test.ts', 'tests/routes.test.ts', 'tests/integration.test.ts'])
   if (process.argv.includes('--e2e')) {
+    const adminPassword = randomBytes(24).toString('hex')
+    const provider = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+    const operator = await provider.auth.admin.createUser({ email: 'platform-ui@example.com', password: adminPassword, email_confirm: true })
+    if (operator.error) throw operator.error
+    env.SUPERADMIN_USER_ID = operator.data.user.id
+    env.ACCOUNT_E2E_ADMIN_PASSWORD = adminPassword
+    const prisma = new PrismaClient({ datasourceUrl: env.DATABASE_URL })
+    try {
+      await prisma.advisor.create({ data: { id: operator.data.user.id, email: operator.data.user.email, firstName: 'Admin', lastName: 'QA' } })
+    } finally { await prisma.$disconnect() }
     const backend = path.join(root, 'packages/backend')
     const next = require.resolve('next/dist/bin/next', { paths: [backend] })
     start([next, 'dev', '--port', '59947'], backend)

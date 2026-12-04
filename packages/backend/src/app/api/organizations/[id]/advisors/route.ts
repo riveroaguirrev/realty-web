@@ -85,7 +85,7 @@ export async function POST(
       )
     }
 
-    const invite = await advisorService.sendInvite(orgId, email)
+    const invite = await advisorService.sendInvite(orgId, email, user.id)
 
     return NextResponse.json(
       {

@@ -7,7 +7,7 @@ import { sessionIsAllowed, hashSecret } from '../packages/backend/src/services/s
 import { availableSeats } from '../packages/backend/src/services/seats.service'
 import { canRefreshRequest } from '../packages/frontend/src/utils/sessionIdentity'
 
-const valid = { firstName: ' María  José ', lastName: " O’Neill Pérez ", email: ' User@Example.COM ', phone: '+591 (7123) 4567', role: UserRole.ADVISOR, password: 'Una frase larga 2026', confirmPassword: 'Una frase larga 2026' }
+const valid = { firstName: ' María  José ', lastName: " O’Neill Pérez ", email: ' User@Example.COM ', phone: '+591 (7123) 4567', role: UserRole.ADVISOR, password: 'Una frase larga 2026', confirmPassword: 'Una frase larga 2026', inviteCode: 'invitation' }
 test('registration preserves names and normalizes identity, but never alters passwords', () => {
   const data = registrationFormSchema.parse(valid)
   assert.equal(data.firstName, 'María José')

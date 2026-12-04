@@ -1,0 +1,42 @@
+.platform-admin { max-width: 1200px; margin: 0 auto; padding: 36px 24px 56px; }
+.platform-header, .platform-section-heading, .platform-card-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+.platform-header { margin-bottom: 24px; }
+.platform-header span { color: #356552; font-weight: 700; }
+.platform-admin h1 { font-size: clamp(1.85rem, 4vw, 2.7rem); font-weight: 700; line-height: 1.15; }
+.platform-admin h2 { font-size: 1.45rem; font-weight: 700; }
+.platform-admin h3 { font-size: 1.15rem; font-weight: 700; overflow-wrap: anywhere; }
+.platform-admin h4 { font-weight: 650; }
+.platform-nav { display: flex; gap: 8px; border-bottom: 1px solid #dbe5e0; margin-bottom: 24px; }
+.platform-nav button { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border: 0; border-bottom: 2px solid transparent; color: #465b51; }
+.platform-nav button[aria-pressed="true"] { border-color: #28694e; color: #20583f; font-weight: 700; }
+.platform-section-heading { margin-bottom: 16px; }
+.platform-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 16px; }
+.platform-plans { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); margin-top: 20px; }
+.platform-card { min-width: 0; background: #fff; border: 1px solid #dae4de; border-radius: 14px; padding: 20px; }
+.platform-create { margin-bottom: 16px; }
+.platform-plan-name { border-radius: 999px; padding: 4px 10px; background: #eaf4ef; color: #20583f; font-size: .85rem; font-weight: 650; }
+.platform-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; background: #f4f8f6; border-radius: 10px; padding: 12px; margin: 14px 0; }
+.platform-stats dt { font-size: .8rem; color: #465b51; }
+.platform-stats dd { font-size: 1.3rem; font-weight: 700; }
+.platform-directors, .platform-form { display: grid; gap: 12px; justify-items: start; }
+.platform-directors ul { padding: 0; list-style: none; }
+.platform-directors li { display: flex; flex-wrap: wrap; gap: 4px 12px; overflow-wrap: anywhere; }
+.platform-invite { grid-column: 1; width: 100%; min-width: 0; padding: 12px; border: 1px solid #dae4de; border-radius: 8px; overflow-wrap: anywhere; }
+.platform-invite p { margin-bottom: 6px; }
+.platform-invite .org-copyable-code { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.platform-invite code { flex: 1 1 175px; min-width: 0; padding: 8px; background: #f4f8f6; border-radius: 6px; user-select: all; }
+.platform-invite .org-copy-code { display: grid; place-items: center; padding: 8px; border: 1px solid #b5c8bd; border-radius: 6px; }
+.platform-edit { border-top: 1px solid #dae4de; margin-top: 16px; padding-top: 12px; }
+.platform-admin summary, .platform-text-button { color: #20583f; font-weight: 650; cursor: pointer; }
+.platform-text-button { text-align: left; text-decoration: underline; }
+.platform-edit .platform-form, .platform-create .platform-form, .platform-inline-form { margin-top: 12px; }
+.platform-form-grid { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); gap: 12px; }
+.platform-field { display: grid; gap: 4px; min-width: 0; font-size: .9rem; font-weight: 600; }
+.platform-field :is(input, select) { width: 100%; border: 1px solid #b5c8bd; border-radius: 8px; padding: 8px 10px; min-width: 0; background: #fff; }
+.platform-inline-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.platform-success { color: #20583f; }
+@media (max-width: 480px) {
+  .platform-admin { padding: 20px 12px 32px; }
+  .platform-card { padding: 14px; }
+  .platform-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

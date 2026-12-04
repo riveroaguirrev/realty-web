@@ -7,8 +7,8 @@ La autenticación y el hash bcrypt siguen a cargo de Supabase Auth. La aplicaci�
 1. Instalar dependencias con `npm ci` y generar el cliente con `npm run db:generate --workspace=@realty/backend`.
 2. Configurar las variables de `.env.example`. Vite lee el entorno desde la raíz; Next necesita las variables exportadas o un `.env.local` en `packages/backend`.
 3. Para una base nueva, ejecutar `prisma migrate deploy --schema=prisma/schema.prisma` con `DATABASE_URL`. Para una base existente creada con `db:push`, comprobar que corresponda al esquema anterior, respaldarla y marcar **solo** `202610130000_baseline` como aplicada mediante `prisma migrate resolve --applied 202610130000_baseline --schema=prisma/schema.prisma`; luego ejecutar migrate deploy. No ejecutar la migración inicial sobre tablas existentes.
-4. Aplicar `prisma/sql/realtime-messaging.sql` mediante `npm run db:policies` después de las migraciones. El rol de conexión debe poder consultar `auth.sessions`; las políticas se instalan con un rol privilegiado. Las tablas privadas no admiten acceso directo del navegador.
-5. En Supabase local, reiniciar el servicio después de cambiar `supabase/config.toml`. En Supabase Cloud, activar confirmación de correo y confirmación doble de cambios, configurar contraseña mínima de 12 caracteres, OTP de 6 dígitos, caducidad de 600 segundos y reenvío mínimo de 60 segundos.
+4. Aplicar `prisma/sql/realtime-messaging.sql` mediante `npm run db:policies` después de las migraciones. El rol de conexión debe poder consultar `auth.users` y `auth.sessions`. Las políticas se instalan con un rol privilegiado.
+5. En Supabase local, reiniciar el servicio después de cambiar `supabase/config.toml`. En Supabase Cloud, desactivar **Allow new users to sign up**, mantener habilitado el proveedor de correo y activar confirmación de correo y confirmación doble de cambios. Configurar contraseña mínima de 12 caracteres, OTP de 6 dígitos, caducidad de 600 segundos y reenvío mínimo de 60 segundos.
 6. Copiar las plantillas de `supabase/templates` al panel de Supabase: confirmación, acceso por OTP, recuperación, cambio de correo y reautenticación. No habilitar la sesión única nativa de Supabase: la autorización de la aplicación preserva la sesión anterior mientras el navegador nuevo completa su código.
 7. Configurar SMTP de SendGrid: host `smtp.sendgrid.net`, puerto `587`, usuario `apikey`, contraseña desde `SENDGRID_API_KEY` y remitente verificado desde `SENDGRID_FROM_EMAIL`. Las credenciales se introducen en Supabase y no en el frontend. Configurar Site URL, URLs permitidas y un límite de envío acorde al servicio contratado.
 8. Servir frontend y API bajo el mismo sitio, preferentemente con un proxy `/api` como en Vite. La cookie de navegador es HttpOnly, Secure en producción y SameSite=Lax. Si se usan orígenes distintos, configurar CORS con orígenes exactos y credenciales; si pertenecen a sitios distintos, SameSite=None exige HTTPS y puede verse limitado por el bloqueo de cookies de terceros.
@@ -23,7 +23,7 @@ Para volver a levantar los servicios, ejecutar `npx --yes supabase start -x logf
 
 ## Flujos y contratos
 
-- `POST /api/auth/register` recibe nombres, apellidos, correo, contraseña, celular con prefijo internacional y el rol `ADVISOR`. Devuelve `EMAIL_VERIFICATION_REQUIRED`. Al verificar el código por correo se crea el perfil de asesor y se autoriza la sesión.
+- `POST /api/auth/register` recibe nombres, apellidos, correo, contraseña, celular con prefijo internacional, rol `ADVISOR` e `inviteCode`. La invitación debe estar vigente, dirigida al correo indicado y vinculada a una inmobiliaria activa. Al verificar el código enviado por correo, la aplicación crea el perfil vinculado a la inmobiliaria y consume su reserva en la misma transacción.
 - El celular guardado en el perfil habilita WhatsApp en el detalle autorizado de propiedades, asesores de la organización y requerimientos. Los asesores con cuenta previa pueden agregar el celular desde **Mi perfil**.
 - `POST /api/auth/login`: devuelve `AUTHENTICATED` con perfil y tokens de acceso/renovación, o un estado pendiente de verificación. El desafío de navegador incluye `challengeId`.
 - `POST /api/auth/verify`: recibe `purpose` (signup, device, recovery, email_change), correo, código y challengeId cuando corresponda. Recuperación devuelve un permiso temporal que solo sirve para cambiar la contraseña, no para acceder a datos.
@@ -38,15 +38,19 @@ La API verifica el usuario con Supabase, el identificador de su sesión nativa, 
 
 Cada Organization es una sucursal independiente. Cuenta cada miembro vinculado, incluido el director, aunque esté bloqueado o de licencia. También cuentan las invitaciones no usadas, no canceladas y no vencidas. Aceptar convierte la reserva en miembro sin consumir un cupo adicional.
 
-Las invitaciones existentes para el mismo correo se reutilizan. La aceptación exige el correo verificado del destinatario, se ejecuta en una transacción y admite reintentos del mismo usuario. Retirar miembros y cancelar/vencer invitaciones libera cupos. No se traslada una cuenta automáticamente entre sucursales.
+El administrador comparte el enlace desde **Mi inmobiliaria**. Quien recibe el enlace puede crear una cuenta o unirse con una cuenta existente del mismo correo. Cancelar una invitación o dejarla vencer libera su cupo, incluso si el registro ya comenzó. Las cuentas invitadas requieren pertenecer a una inmobiliaria para usar las funciones del equipo. Al retirar a un asesor, se libera el cupo y puede unirse de nuevo con otra invitación.
 
 La reserva, aceptación y cancelación de invitaciones, el retiro de miembros y los cambios de cupo toman el mismo bloqueo por sucursal antes de actualizar la ocupación.
 
-El operador asigna cupos con `npm run accounts:seats -- <sucursalId> <cupo>`. El comando rechaza un cupo menor que la ocupación y las reservas, y registra el resultado en su salida. Ninguna API pública permite ampliarlo. Cobros, precios y renovaciones quedan fuera de esta entrega.
+El operador también puede asignar cupos con `npm run accounts:seats -- <sucursalId> <cupo>`. El comando rechaza un cupo menor que la ocupación y las reservas.
 
-## Pendiente de producto
+## Panel de superadmin
 
-Crear una dirección separada para el panel de superadmin del propietario de la plataforma. Desde ese panel podrá consultar el total de cuentas, gestionar cuentas y organizaciones e iniciar restablecimientos de contraseña cuando haga falta.
+Configura `SUPERADMIN_USER_ID` en el backend con el UUID de Supabase Auth de tu propia cuenta verificada que ya tenga perfil en Realty. Abre `/superadmin` en el dominio del frontend e inicia sesión con esa cuenta.
+
+En una instalación nueva, crea primero la cuenta operadora desde Supabase Auth y completa su verificación. Un operador con acceso a la base debe crear el perfil inicial en `public."Advisor"` con ese UUID, correo y nombre. Después de configurar el UUID en el backend, las demás altas se hacen desde el panel.
+
+El superadmin puede crear inmobiliarias, editar sus datos y cambiar el plan o el límite efectivo de cuentas. Al crear una inmobiliaria se reserva un cupo para el administrador. El panel permite copiar o cancelar ese enlace y cambiar de administrador una vez que otro administrador esté activo. Cada plan tiene un cupo predeterminado que se aplica a nuevas inmobiliarias o al seleccionarlo expresamente en una existente. Los cambios del predeterminado conservan los cupos ya asignados.
 
 ## Comprobación
 

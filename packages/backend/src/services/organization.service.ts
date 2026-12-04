@@ -1,66 +1,12 @@
 import { publicPropertyLocation } from '@/utils/propertyLocation'
 import { prisma } from '@/lib/prisma'
-import { ApiError, Errors } from '@/utils/errors'
+import { Errors } from '@/utils/errors'
 import { serializable } from '@/lib/transactions'
 import { organizationSchema } from '@shared/validation/auth'
 import { seatUsage } from './seats.service'
 import { visiblePropertyWhere } from '@/lib/permissions'
 
 export class OrganizationService {
-  async createOrganization(
-    advisorId: string,
-    data: {
-      name: string
-      slug?: string
-      city?: string
-      region?: string
-      phone?: string
-      email?: string
-      website?: string
-      logo?: string
-    }
-  ) {
-    data = organizationSchema.parse(data)
-    const slug = data.slug || data.name.toLowerCase().replace(/\s+/g, '-')
-
-    // Check if slug already exists
-    const existing = await prisma.organization.findUnique({
-      where: { slug },
-    })
-
-    if (existing) {
-      throw new ApiError(409, 'ORGANIZATION_EXISTS', 'Ya existe una sucursal con ese nombre.')
-    }
-
-    return await serializable(async (tx) => {
-      const member = await tx.advisor.findUniqueOrThrow({ where: { id: advisorId } })
-      if (member.userRole !== 'ADVISOR' || member.organizationId) throw Errors.FORBIDDEN
-      const organization = await tx.organization.create({
-        data: {
-          name: data.name,
-          slug,
-          city: data.city || '',
-          region: data.region || '',
-          phone: data.phone,
-          email: data.email,
-          website: data.website,
-          logo: data.logo,
-          createdById: advisorId,
-        },
-      })
-
-      await tx.advisor.update({
-        where: { id: advisorId },
-        data: {
-          organizationId: organization.id,
-          role: 'DIRECTOR',
-        },
-      })
-
-      return organization
-    })
-  }
-
   async getOrganization(orgId: string) {
     const org = await prisma.organization.findUnique({
       where: { id: orgId },

@@ -21,6 +21,7 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
     WHERE a.id = auth.uid()::text AND s.id::text = auth.jwt()->>'session_id'
       AND s."revokedAt" IS NULL AND u.email_confirmed_at IS NOT NULL
       AND a.status NOT IN ('BLOCKED', 'INACTIVE')
+      AND (NOT a."requiresOrganization" OR a."organizationId" IS NOT NULL)
       AND (a."userRole" = 'BUYER' OR a.role = 'DIRECTOR' OR a."activeSessionId" = s.id)
   );
 $$;
@@ -31,7 +32,7 @@ GRANT EXECUTE ON FUNCTION private.application_session_allowed() TO authenticated
 DO $$
 DECLARE target text;
 BEGIN
-  FOREACH target IN ARRAY ARRAY['Organization','InviteCode','Advisor','AccountSession','AuthChallenge','AuthRateLimit',
+  FOREACH target IN ARRAY ARRAY['Organization','OrganizationPlan','InviteCode','Advisor','AccountSession','AuthChallenge','AuthRateLimit',
     'Property','Requirement','Match','CommissionStructure','Notification','Conversation',
     'ConversationParticipant','Message','Transaction','Review','ActivityLog','SavedSearch','Favorite']
   LOOP

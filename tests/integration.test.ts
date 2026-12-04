@@ -6,11 +6,12 @@ import { prisma } from '../packages/backend/src/lib/prisma'
 import { authService } from '../packages/backend/src/services/auth.service'
 import { advisorService } from '../packages/backend/src/services/advisor.service'
 import { organizationService } from '../packages/backend/src/services/organization.service'
+import { assignDirector, createNetwork, platformOverview, revokeDirector, updateNetwork, updatePlan } from '../packages/backend/src/services/platformAdmin.service'
 import { messageService } from '../packages/backend/src/services/message.service'
 import { activateSession, hashSecret, rateLimit, consumeChallenge, isAuthorizedBrowser } from '../packages/backend/src/services/session.service'
 import { serializable } from '../packages/backend/src/lib/transactions'
 import { UserRole } from '../packages/shared/src/types'
-import { getSupabaseClient } from '../packages/backend/src/lib/supabase'
+import { getSupabaseClient, supabase } from '../packages/backend/src/lib/supabase'
 
 const integration = process.env.RUN_ACCOUNT_INTEGRATION === '1'
 if (integration) {
@@ -48,11 +49,21 @@ async function codeFor(recipient: string) {
   }
   throw new Error('No verification code arrived at isolated SMTP')
 }
+
+async function inviteAdvisor(email: string) {
+  const id = randomUUID()
+  const org = await prisma.organization.create({
+    data: { name: 'Organization ' + id, slug: id, city: 'La Paz', region: 'La Paz', createdById: 'test' },
+  })
+  return advisorService.sendInvite(org.id, email)
+}
+
 test('real Supabase signup, device handover, recovery, bcrypt storage and double email confirmation', { skip: !integration }, async () => {
   const url = new URL(process.env.DATABASE_URL!)
   assert.equal(url.hostname, '127.0.0.1')
   assert.equal(url.port, '59941', 'Integration tests must use the isolated test database')
-  const signup = await authService.signUp({ email, password, firstName: 'María José', lastName: 'Pérez', role: UserRole.ADVISOR, phone: '+59171234567' })
+  const invite = await inviteAdvisor(email)
+  const signup = await authService.signUp({ email, password, firstName: 'María José', lastName: 'Pérez', role: UserRole.ADVISOR, phone: '+59171234567', inviteCode: invite.inviteCode })
   assert.equal(signup.status, 'EMAIL_VERIFICATION_REQUIRED')
   assert.equal(await prisma.advisor.findUnique({ where: { email } }), null)
   assert.equal((await authService.signIn({ email, password }, browserA)).status, 'EMAIL_VERIFICATION_REQUIRED')
@@ -62,6 +73,8 @@ test('real Supabase signup, device handover, recovery, bcrypt storage and double
   assert.equal(first.status, 'AUTHENTICATED')
   if (first.status !== 'AUTHENTICATED') throw new Error('No authorized session')
   assert.equal(first.user.phone, '+59171234567')
+  assert.equal(first.user.organizationId, invite.organizationId)
+  assert.equal((await prisma.inviteCode.findUniqueOrThrow({ where: { id: invite.id } })).usedById, first.user.id)
   const stored = await prisma.$queryRaw<{ encrypted_password: string }[]> `SELECT encrypted_password FROM auth.users WHERE id::text = ${first.user.id}`
   assert.match(stored[0].encrypted_password, /^\$2[aby]\$/)
   await assert.rejects(authService.verify({ purpose: 'signup', email, code: signupCode }, browserA), { code: 'INVALID_CODE' })
@@ -120,7 +133,8 @@ test('real Supabase signup, device handover, recovery, bcrypt storage and double
 
 test('an expired signup code can be resent without provisioning the advisor', { skip: !integration }, async () => {
   const email = 'resend-' + unique + '@example.com'
-  await authService.signUp({ email, password, firstName: 'Ana', lastName: 'Prueba', role: UserRole.ADVISOR, phone: '+59171234567' })
+  const invite = await inviteAdvisor(email)
+  await authService.signUp({ email, password, firstName: 'Ana', lastName: 'Prueba', role: UserRole.ADVISOR, phone: '+59171234567', inviteCode: invite.inviteCode })
   const expired = await codeFor(email)
   await prisma.$executeRaw`UPDATE auth.users SET confirmation_sent_at = NOW() - INTERVAL '11 minutes' WHERE email = ${email}`
   await prisma.$executeRaw`UPDATE auth.one_time_tokens SET created_at = NOW() - INTERVAL '11 minutes' WHERE user_id = (SELECT id FROM auth.users WHERE email = ${email})`
@@ -132,10 +146,42 @@ test('an expired signup code can be resent without provisioning the advisor', { 
   assert.equal(result.status, 'AUTHENTICATED')
 })
 
+test('public Supabase signup is disabled and a canceled enrollment cannot consume a released seat', { skip: !integration }, async () => {
+  const email = 'cancelled-' + unique + '@example.com'
+  const native = await getSupabaseClient().auth.signUp({ email, password })
+  assert.equal(native.error?.code, 'signup_disabled')
+  const invite = await inviteAdvisor(email)
+  const payload = { email, password, firstName: 'Ana', lastName: 'Prueba', role: UserRole.ADVISOR as const, phone: '+59171234567', inviteCode: invite.inviteCode }
+  await authService.signUp(payload)
+  await advisorService.cancelInvite(invite.organizationId, invite.id)
+  await assert.rejects(authService.verify({ purpose: 'signup', email, code: await codeFor(email) }, browserA), { code: 'INVITE_REQUIRED' })
+  assert.equal(await prisma.advisor.findUnique({ where: { email } }), null)
+  const next = await advisorService.sendInvite(invite.organizationId, email)
+  await expireMail(email)
+  await assert.rejects(authService.signUp({ ...payload, inviteCode: next.inviteCode }), { code: 'USER_ALREADY_EXISTS' })
+  const pending = await authService.signIn({ email, password }, browserA)
+  assert.equal(pending.status, 'DEVICE_VERIFICATION_REQUIRED')
+  if (pending.status !== 'DEVICE_VERIFICATION_REQUIRED') throw new Error('Device challenge missing')
+  const result = await authService.verify({ purpose: 'device', email, challengeId: pending.challengeId, code: await codeFor(email) }, browserA)
+  assert.equal(result.status, 'AUTHENTICATED')
+  if (result.status !== 'AUTHENTICATED') throw new Error('Invitation enrollment failed')
+  assert.deepEqual((await organizationService.getOrganization(invite.organizationId)).seats, { limit: 10, occupied: 1, reserved: 0, available: 9 })
+  const conversation = await prisma.conversation.create({
+    data: { createdBy: result.user.id, participants: { create: { advisorId: result.user.id } } },
+  })
+  await prisma.message.create({ data: { conversationId: conversation.id, senderId: result.user.id, content: 'Organization chat' } })
+  assert.equal((await readableMessages(result.accessToken, conversation.id)).length, 1)
+  await advisorService.removeAdvisor(invite.organizationId, result.user.id)
+  assert.equal((await readableMessages(result.accessToken, conversation.id)).length, 0)
+})
+
 test('concurrent invitations cannot overbook; expiry, cancellation, matching email and acceptance preserve seats', { skip: !integration }, async () => {
   const owner = await prisma.advisor.create({ data: { id: randomUUID(), email: 'owner-' + unique + '@example.com', firstName: 'Owner', lastName: 'Test', specializations: [] } })
-  const org = await organizationService.createOrganization(owner.id, { name: 'Sucursal ' + unique, city: 'La Paz', region: 'La Paz' })
-  await prisma.organization.update({ where: { id: org.id }, data: { maxAdvisors: 2 } })
+  const settings = { name: 'Sucursal ' + unique, city: 'La Paz', region: 'La Paz', tier: 'PREMIUM' as const }
+  await updatePlan('PREMIUM', 2)
+  const org = await createNetwork('platform-owner', { ...settings, directorEmail: owner.email })
+  const directorInvite = await prisma.inviteCode.findFirstOrThrow({ where: { organizationId: org.id, role: 'DIRECTOR' } })
+  assert.equal((await advisorService.acceptInvite(directorInvite.code, owner.id)).role, 'DIRECTOR')
   const outcomes = await Promise.allSettled([
     advisorService.sendInvite(org.id, 'invite-a-' + unique + '@example.com'),
     advisorService.sendInvite(org.id, 'invite-b-' + unique + '@example.com'),
@@ -147,6 +193,7 @@ test('concurrent invitations cannot overbook; expiry, cancellation, matching ema
   const rejected = outcomes.find((outcome) => outcome.status === 'rejected')
   assert.equal(rejected?.status === 'rejected' && rejected.reason.code, 'SEAT_LIMIT_REACHED')
   assert.equal((await organizationService.getOrganization(org.id)).seats.available, 0)
+  await assert.rejects(updateNetwork(org.id, { ...settings, maxAdvisors: 1 }), { code: 'LIMIT_BELOW_USAGE' })
   const wrong = await prisma.advisor.create({ data: { id: randomUUID(), email: 'wrong-' + unique + '@example.com', firstName: 'Wrong', lastName: 'Test', specializations: [] } })
   await assert.rejects(advisorService.acceptInvite(invite.inviteCode, wrong.id), { code: 'INVITE_EMAIL_MISMATCH' })
   await advisorService.cancelInvite(org.id, invite.id)
@@ -164,12 +211,22 @@ test('concurrent invitations cannot overbook; expiry, cancellation, matching ema
   assert.equal((await organizationService.getOrganization(org.id)).seats.occupied, 2)
   await advisorService.removeAdvisor(org.id, recipient.id)
   assert.equal((await organizationService.getOrganization(org.id)).seats.available, 1)
+  await updatePlan('PREMIUM', 3)
+  assert.equal((await organizationService.getOrganization(org.id)).seats.limit, 2)
+  await updateNetwork(org.id, settings)
+  assert.equal((await organizationService.getOrganization(org.id)).seats.limit, 3)
+  assert.deepEqual(await assignDirector(org.id, owner.email), { assigned: true })
+  assert.equal((await platformOverview()).networks.find(network => network.id === org.id)?.directors[0].email, owner.email)
+  await assert.rejects(revokeDirector(org.id, owner.id), { code: 'LAST_DIRECTOR' })
+  await prisma.advisor.update({ where: { id: recipient.id }, data: { status: 'ACTIVE', organizationId: org.id } })
+  await assignDirector(org.id, recipient.email)
+  await revokeDirector(org.id, owner.id)
+  assert.equal((await prisma.advisor.findUniqueOrThrow({ where: { id: owner.id } })).role, 'AGENT')
 })
 test('existing buyers retain multiple browsers and password change revokes old sessions', { skip: !integration }, async () => {
   const buyerEmail = 'buyer-' + unique + '@example.com'
-  const native = await getSupabaseClient().auth.signUp({
-    email: buyerEmail, password,
-    options: { data: { firstName: 'Comprador', lastName: 'Test', role: UserRole.BUYER } },
+  const native = await supabase.auth.admin.createUser({
+    email: buyerEmail, password, email_confirm: false,
   })
   assert.equal(native.error, null)
   const account = native.data.user!
@@ -177,6 +234,7 @@ test('existing buyers retain multiple browsers and password change revokes old s
   await prisma.advisor.create({ data: {
     id: account.id, email: buyerEmail, firstName: 'Comprador', lastName: 'Test', userRole: 'BUYER', specializations: [],
   } })
+  assert.equal((await getSupabaseClient().auth.resend({ type: 'signup', email: buyerEmail })).error, null)
   const first = await authService.verify({ purpose: 'signup', email: buyerEmail, code: await codeFor(buyerEmail) }, browserA)
   if (first.status !== 'AUTHENTICATED') throw new Error('Existing buyer authorization failed')
   assert.equal(first.user.role, UserRole.BUYER)

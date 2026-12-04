@@ -3,7 +3,7 @@ import { authService } from '@/services/auth.service'
 import { ApiError, Errors } from '@/utils/errors'
 import { bearerToken, browserHashFromRequest } from '@/lib/auth-route'
 
-export async function verifyAuth(req: NextRequest) {
+export async function verifyAuth(req: NextRequest, { allowUnassigned = false } = {}) {
   const authHeader = req.headers.get('Authorization')
 
   if (!authHeader) {
@@ -18,6 +18,9 @@ export async function verifyAuth(req: NextRequest) {
 
   try {
     const user = await authService.getUserFromToken(token, browserHashFromRequest(req))
+    if (user.requiresOrganization && !user.organizationId && !allowUnassigned) {
+      return { user: null, error: Errors.INVITE_REQUIRED }
+    }
     return {
       user,
       error: null,
@@ -30,8 +33,8 @@ export async function verifyAuth(req: NextRequest) {
   }
 }
 
-export async function requireUser(req: NextRequest) {
-  const { user, error } = await verifyAuth(req)
+export async function requireUser(req: NextRequest, options?: { allowUnassigned?: boolean }) {
+  const { user, error } = await verifyAuth(req, options)
   if (!user) throw error ?? Errors.UNAUTHORIZED
   return user
 }

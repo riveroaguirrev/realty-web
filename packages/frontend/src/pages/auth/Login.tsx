@@ -37,6 +37,6 @@ export function Login() {
       <Link to={authLink('/auth/forgot-password', next)} className="block text-green-700">Olvidé mi contraseña</Link>
       <button className="button button-primary w-full" disabled={isLoading}>{isLoading ? 'Iniciando sesión…' : 'Iniciar sesión'}</button>
     </form>
-    <p className="mt-6 text-center">¿No tienes cuenta? <Link to={authLink('/auth/register', next)} className="text-green-700 font-semibold">Crear cuenta</Link></p>
+    <p className="mt-6 text-center">Para crear una cuenta, usa el enlace que te compartió tu inmobiliaria.</p>
   </AuthLayout>
 }

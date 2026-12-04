@@ -15,12 +15,17 @@ export const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, 'Escribe tu contraseña').max(1024),
 }).strict()
-export const registerSchema = loginSchema.extend({
-  password: passwordSchema,
+export const advisorIdentitySchema = z.object({
+  email: emailSchema,
   firstName: nameSchema,
   lastName: nameSchema,
   phone: contactPhoneSchema,
   role: z.literal(UserRole.ADVISOR, { errorMap: () => ({ message: 'El registro está disponible para asesores inmobiliarios.' }) }),
+}).strict()
+export const inviteCodeSchema = z.string().trim().min(1, 'Abre el enlace de invitación de tu inmobiliaria.').max(128)
+export const registerSchema = advisorIdentitySchema.extend({
+  password: passwordSchema,
+  inviteCode: inviteCodeSchema,
 }).strict()
 export const registrationFormSchema = registerSchema.extend({ confirmPassword: z.string().min(1, 'Repite tu contraseña') })
   .refine((data) => data.password === data.confirmPassword, { path: ['confirmPassword'], message: 'Las contraseñas no coinciden' })

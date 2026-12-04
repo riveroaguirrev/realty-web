@@ -37,6 +37,8 @@ El backend utilizará otra conexión: **Transaction pooler, puerto 6543**, con `
 En **Authentication**:
 
 - Mantén activada la confirmación de correo y configura SMTP propio con un remitente verificado. Producción usa Resend sobre `smtp.resend.com:465` y `noreply@auth.century21.bo`.
+- Desactiva **Allow new users to sign up** en Supabase Auth y conserva habilitado el proveedor de correo. Realty crea las cuentas invitadas desde el backend y Supabase envía el código de confirmación.
+- Configura `SUPERADMIN_USER_ID` en el backend con el UUID de la cuenta verificada que gestionará inmobiliarias y planes en `/superadmin`.
 - Usa `supabase/templates/code.html` para Confirm signup, Magic Link, Reset password y Reauthentication. Usa `supabase/templates/email-change.html` para Change email address.
 - Configura códigos de 6 dígitos con vencimiento de 600 segundos. Conserva la confirmación segura de cambios de correo.
 - Configura Site URL y las Redirect URLs con la URL HTTPS del frontend, incluida `/auth/verify`.

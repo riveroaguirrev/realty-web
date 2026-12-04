@@ -1,7 +1,7 @@
 import { FormEvent, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { UserRole } from '@shared/types'
-import { registrationFormSchema } from '@shared/validation/auth'
+import { inviteCodeSchema, registrationFormSchema } from '@shared/validation/auth'
 import { AuthLayout } from '@/components/layout/AuthLayout'
 import { AuthField, FormError } from '@/components/ui/AuthField'
 import { useAuth } from '@/hooks/useAuth'
@@ -9,7 +9,9 @@ import { authLink, formErrors, safeNext, savePending } from '@/utils/authFlow'
 export function Register() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
+  const code = inviteCodeSchema.safeParse(params.get('code'))
   const next = safeNext(params.get('next'), '/auth/profile')
+  const loginNext = code.success ? '/invite?code=' + encodeURIComponent(code.data) : '/dashboard'
   const { register, isLoading } = useAuth()
   const [data, setData] = useState({ firstName: '', lastName: '', email: '', phone: '+591 ', password: '', confirmPassword: '' })
   const [errors, setErrors] = useState<Record<string, string[]>>({})
@@ -20,13 +22,16 @@ export function Register() {
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     try {
-      const { confirmPassword: _confirm, ...payload } = registrationFormSchema.parse({ ...data, role: UserRole.ADVISOR })
+      const { confirmPassword: _confirm, ...payload } = registrationFormSchema.parse({ ...data, role: UserRole.ADVISOR, inviteCode: code.data })
       const result = await register(payload)
       savePending(result, next)
       navigate(authLink('/auth/verify', next))
     } catch (error) { setErrors(formErrors(error)) }
   }
-  return <AuthLayout title="Crea tu cuenta" description="Una cuenta personal para cada usuario.">
+  if (!code.success) return <AuthLayout title="Registro por invitación" description="Pide al administrador de tu inmobiliaria un enlace para crear tu cuenta.">
+    <Link to="/auth/login" className="button button-primary w-full">Inicia sesión</Link>
+  </AuthLayout>
+  return <AuthLayout title="Crea tu cuenta" description="Usa el correo al que se dirigió tu invitación.">
     <form noValidate onSubmit={submit} className="space-y-5">
       <FormError errors={errors} />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -39,6 +44,6 @@ export function Register() {
       <AuthField label="Confirmar contraseña" name="confirmPassword" type="password" autoComplete="new-password" required value={data.confirmPassword} onChange={change} error={errors.confirmPassword} disabled={isLoading} />
       <button className="button button-primary w-full" disabled={isLoading}>{isLoading ? 'Creando cuenta…' : 'Crear cuenta'}</button>
     </form>
-    <p className="mt-6 text-center">¿Ya tienes cuenta? <Link to={authLink('/auth/login', next)} className="text-green-700 font-semibold">Inicia sesión</Link></p>
+    <p className="mt-6 text-center">¿Ya tienes cuenta? <Link to={authLink('/auth/login', loginNext)} className="text-green-700 font-semibold">Inicia sesión para unirte</Link></p>
   </AuthLayout>
 }

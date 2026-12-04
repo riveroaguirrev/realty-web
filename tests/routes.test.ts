@@ -17,6 +17,8 @@ import { PUT as markRead } from '../packages/backend/src/app/api/conversations/[
 import { authService } from '../packages/backend/src/services/auth.service'
 import { hashSecret } from '../packages/backend/src/services/session.service'
 import { Errors } from '../packages/backend/src/utils/errors'
+import * as platform from '../packages/backend/src/app/api/platform/[[...path]]/route'
+import { Permission } from '../packages/shared/src/types'
 test('authentication routes reject malformed JSON and invalid field types before any provider call', async () => {
   for (const [handler, body] of [[register, 'null'], [register, '{"email":12}'], [login, '{bad']] as const) {
     const response = await handler(new NextRequest('http://localhost:3000/api/auth/register', { method: 'POST', body, headers: { 'content-type': 'application/json' } }))
@@ -39,17 +41,36 @@ test('register rejects a new buyer before invoking the registration service', as
 })
 
 test('register requires a phone and sends the normalized number to the pending signup flow', async t => {
-  const payload = { firstName: 'Asesor', lastName: 'QA', email: 'qa@example.com', password: 'A long test password', role: 'ADVISOR' }
+  const payload = { firstName: 'Asesor', lastName: 'QA', email: 'qa@example.com', password: 'A long test password', role: 'ADVISOR', inviteCode: 'invitation' }
   const signUp = t.mock.method(authService, 'signUp', async () => ({ status: 'EMAIL_VERIFICATION_REQUIRED', email: payload.email }))
   const request = (body: unknown) => new NextRequest('http://localhost/api/auth/register', { method: 'POST', body: JSON.stringify(body) })
   const missing = await register(request(payload))
   assert.equal(missing.status, 400)
   assert.ok((await missing.json()).error.fieldErrors.phone.length)
   assert.equal(signUp.mock.callCount(), 0)
+  const uninvited = await register(request({ ...payload, phone: '+591 7123-4567', inviteCode: undefined }))
+  assert.equal(uninvited.status, 400)
+  assert.ok((await uninvited.json()).error.fieldErrors.inviteCode.length)
+  assert.equal(signUp.mock.callCount(), 0)
   const pending = await register(request({ ...payload, phone: '+591 7123-4567' }))
   assert.equal(pending.status, 200)
   assert.deepEqual((await pending.json()).data, { status: 'EMAIL_VERIFICATION_REQUIRED', email: payload.email })
   assert.deepEqual(signUp.mock.calls[0].arguments, [{ ...payload, phone: '+59171234567' }])
+})
+
+test('organization administrators cannot read or write platform administration', async t => {
+  t.mock.method(authService, 'getUserFromToken', async () => ({ permissions: [Permission.ORG_ADMIN] }))
+  for (const [method, handler, path] of [
+    ['GET', platform.GET, []],
+    ['POST', platform.POST, ['networks']],
+    ['PUT', platform.PUT, ['plans', 'FREE']],
+    ['DELETE', platform.DELETE, ['networks', 'org', 'director-invites', 'invite']],
+  ] as const) {
+    const response = await handler(new NextRequest('http://localhost/api/platform/' + path.join('/'), {
+      method, headers: { authorization: 'Bearer test-session' },
+    }), { params: Promise.resolve({ path: [...path] }) })
+    assert.equal(response.status, 403)
+  }
 })
 
 test('conversation endpoints and profile photo uploads enforce browser-bound authorization', async (t) => {

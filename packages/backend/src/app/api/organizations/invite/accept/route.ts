@@ -8,7 +8,7 @@ import { Errors } from '@/utils/errors'
 
 export async function POST(request: NextRequest): Promise<NextResponse<ApiResponse<any>>> {
   try {
-    const user = await requireUser(request)
+    const user = await requireUser(request, { allowUnassigned: true })
 
     const body = await request.json() as { code?: string }
     const { code } = body

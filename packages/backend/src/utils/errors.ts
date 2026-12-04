@@ -24,4 +24,5 @@ export const Errors = {
   ACCOUNT_BLOCKED: new ApiError(403, 'ACCOUNT_BLOCKED', 'Esta cuenta no está habilitada. Contacta al administrador.'),
   EMAIL_NOT_VERIFIED: new ApiError(403, 'EMAIL_NOT_VERIFIED', 'Verifica tu correo para continuar.'),
   SEAT_LIMIT_REACHED: new ApiError(409, 'SEAT_LIMIT_REACHED', 'La sucursal no tiene cupos disponibles. Cancela una invitación o retira una cuenta.'),
+  INVITE_REQUIRED: new ApiError(403, 'INVITE_REQUIRED', 'Necesitas una invitación vigente de tu inmobiliaria.'),
 }

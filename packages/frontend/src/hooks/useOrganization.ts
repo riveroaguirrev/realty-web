@@ -29,23 +29,6 @@ export const useOrganization = () => {
     clearOrganization,
   } = useOrganizationStore()
 
-  const createOrganization = async (name: string, data?: any) => {
-    setIsLoading(true)
-    setError(null)
-    try {
-      const org = await organizationAPI.create(accessToken!, { name, ...data })
-      setOrganization(org)
-      await getProfile()
-      return org
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to create organization'
-      setError(message)
-      throw err
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
   const getOrganization = useCallback(async (orgId: string) => {
     setIsLoading(true)
     setError(null)
@@ -149,7 +132,6 @@ export const useOrganization = () => {
     advisors,
     isLoading,
     error,
-    createOrganization,
     getOrganization,
     updateOrganization,
     listAdvisors,

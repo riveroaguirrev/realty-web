@@ -17,26 +17,6 @@ export const organizationAPI = {
   async cancelInvite(token: string, orgId: string, inviteId: string) {
     await client.delete('/organizations/' + orgId + '/invites/' + inviteId, { headers: { Authorization: 'Bearer ' + token } })
   },
-  async create(
-    token: string,
-    data: {
-      name: string
-      slug?: string
-      city?: string
-      region?: string
-      phone?: string
-      email?: string
-      website?: string
-      logo?: string
-    }
-  ) {
-    const response = await client.post<ApiResponse<any>>('/organizations', data, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-    if (!response.data.success) throw new Error(response.data.error?.message)
-    return response.data.data
-  },
-
   async get(token: string, orgId: string) {
     const response = await client.get<ApiResponse<any>>(`/organizations/${orgId}`, {
       headers: { Authorization: `Bearer ${token}` },

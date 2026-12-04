@@ -68,6 +68,8 @@ model InviteCode {
   id             String       @id @default(cuid())
   code           String       @unique
   email          String
+  role           AdvisorRole  @default(AGENT)
+  signupUserId   String?      @unique
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   expiresAt      DateTime     @default(dbgenerated("now() + interval '7 days'"))
@@ -77,6 +79,11 @@ model InviteCode {
   createdAt      DateTime     @default(now())
 
   @@index([organizationId])
+}
+
+model OrganizationPlan {
+  tier        OrganizationTier @id
+  maxAdvisors Int
 }
 
 // ============================================================================
@@ -98,6 +105,7 @@ model Advisor {
 
   // Organization (null = independiente)
   organizationId        String?
+  requiresOrganization Boolean       @default(false)
   organization          Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
 
   // Professional Info

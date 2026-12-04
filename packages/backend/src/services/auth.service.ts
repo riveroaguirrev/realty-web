@@ -4,9 +4,10 @@ import { getSupabaseClient, supabase } from '@/lib/supabase'
 import { prisma } from '@/lib/prisma'
 import { serializable } from '@/lib/transactions'
 import { User, SignUpPayload, SignupPendingAuth, AuthPayload, AdvisorRole, Permission, UserRole, AuthResponse, LoginResult } from '@shared/types'
-import { advisorProfileSchema, emailSchema, profileSchema, registerSchema, type ResendInput } from '@shared/validation/auth'
+import { advisorProfileSchema, emailSchema, profileSchema, type ResendInput } from '@shared/validation/auth'
 import { ApiError, Errors } from '@/utils/errors'
 import { activateSession, advisorSessionLimit, consumeChallenge, getChallenge, isAuthorizedBrowser, rateLimit, sessionId, sessionIsAllowed } from './session.service'
+import { activateInvitedAdvisor, mayResendRegistration, registerInvitedAdvisor } from './invitedRegistration.service'
 
 type AdvisorWithOrg = Prisma.AdvisorGetPayload<{ include: { organization: true } }>
 const expiry = () => new Date(Date.now() + 10 * 60 * 1000)
@@ -21,39 +22,10 @@ export class AuthService {
       }
       return existing
     }
-    if (!authUser.email_confirmed_at || !authUser.confirmation_sent_at) throw Errors.EMAIL_NOT_VERIFIED
-    const metadata = authUser.user_metadata
-    const parsed = registerSchema.omit({ password: true }).safeParse({
-      email: authUser.email, firstName: metadata.firstName, lastName: metadata.lastName, role: metadata.role, phone: metadata.phone,
-    })
-    if (!parsed.success) throw new ApiError(409, 'PROFILE_INCOMPLETE', 'Tu perfil está incompleto. Contacta a soporte.')
-    const data = parsed.data
-    return prisma.advisor.upsert({
-      where: { id: authUser.id }, update: {},
-      create: { id: authUser.id, email: data.email, firstName: data.firstName, lastName: data.lastName, userRole: data.role, phone: data.phone, specializations: [] },
-      include: { organization: true },
-    })
+    return activateInvitedAdvisor(authUser)
   }
   async signUp(payload: SignUpPayload): Promise<SignupPendingAuth> {
-    await rateLimit('mail:' + payload.email, 1, 60)
-    const existing = await prisma.advisor.findUnique({ where: { email: payload.email.toLowerCase() }, select: { id: true } })
-    if (existing) throw Errors.USER_ALREADY_EXISTS
-    const { data, error } = await getSupabaseClient().auth.signUp({
-      email: payload.email, password: payload.password,
-      options: { data: { firstName: payload.firstName, lastName: payload.lastName, role: UserRole.ADVISOR, phone: payload.phone } },
-    })
-    if (error) {
-      if (['email_exists', 'user_already_exists'].includes(error.code ?? '')) throw Errors.USER_ALREADY_EXISTS
-      throw deliveryError()
-    }
-    if (data.session) {
-      await supabase.auth.admin.signOut(data.session.access_token, 'local')
-      throw new ApiError(503, 'AUTH_CONFIGURATION_ERROR', 'La confirmación de correo debe estar activada antes de registrar usuarios.')
-    }
-    if (!data.user) throw deliveryError()
-    // Supabase can hide duplicate signups behind a successful response with no identities.
-    if (data.user.identities?.length === 0) throw Errors.USER_ALREADY_EXISTS
-    return { status: 'EMAIL_VERIFICATION_REQUIRED', email: payload.email }
+    return registerInvitedAdvisor(payload)
   }
   async signIn(payload: AuthPayload, browserHash: string): Promise<LoginResult> {
     await rateLimit('login:' + payload.email, 10, 600)
@@ -136,6 +108,9 @@ export class AuthService {
     }
     await rateLimit('mail:' + input.email, 1, 60)
     await rateLimit('mail-hour:' + input.email, 10, 3600)
+    if (input.purpose === 'signup' && !await mayResendRegistration(input.email)) {
+      return { message: 'Si la cuenta corresponde, recibirás un código en tu correo.' }
+    }
     const client = getSupabaseClient()
     const result = input.purpose === 'recovery'
       ? await client.auth.resetPasswordForEmail(input.email)
@@ -237,6 +212,7 @@ export class AuthService {
   }
   mapAdvisorToUser(advisor: AdvisorWithOrg): User {
     const permissions: Permission[] = [Permission.PROPERTY_LIST]
+    if (advisor.id === process.env.SUPERADMIN_USER_ID) permissions.push(Permission.PLATFORM_ADMIN)
     if (advisor.userRole === 'ADVISOR') {
       permissions.push(Permission.PROPERTY_CREATE, Permission.PROPERTY_DELETE)
       if (advisor.role === 'DIRECTOR' && advisor.organizationId) permissions.push(Permission.ORG_ADMIN, Permission.ADVISOR_MANAGE)
@@ -246,6 +222,7 @@ export class AuthService {
       role: advisor.userRole as UserRole, phone: advisor.phone ?? undefined, profileImage: advisor.profileImage ?? undefined,
       bio: advisor.bio ?? undefined, organizationId: advisor.organizationId ?? undefined,
       organizationName: advisor.organization?.name, roleInOrganization: advisor.role as AdvisorRole,
+      requiresOrganization: advisor.requiresOrganization,
       permissions, createdAt: advisor.createdAt, updatedAt: advisor.updatedAt,
     }
   }

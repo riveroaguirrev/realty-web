@@ -26,6 +26,7 @@ import { RequirementDetail } from '@/pages/RequirementDetail'
 import { AuthSessionLifecycle } from '@/components/layout/AuthSessionLifecycle'
 import { Verify } from '@/pages/auth/Verify'
 import { ForgotPassword } from '@/pages/auth/ForgotPassword'
+import { PlatformAdmin } from '@/pages/PlatformAdmin'
 
 const queryClient = new QueryClient()
 
@@ -43,6 +44,8 @@ function App() {
           <Route path="/auth/register" element={<Register />} />
           <Route path="/auth/verify" element={<Verify />} />
           <Route path="/auth/forgot-password" element={<ForgotPassword />} />
+          <Route path="/superadmin" element={<ProtectedRoute platformAdminOnly><PlatformAdmin /></ProtectedRoute>} />
+          <Route path="/organization/setup" element={<ProtectedRoute advisorsOnly><OrganizationSetup /></ProtectedRoute>} />
           <Route element={<ProtectedRoute><AppShell /></ProtectedRoute>}>
           <Route path="/auth/profile" element={<Profile />} />
 
@@ -69,7 +72,6 @@ function App() {
           <Route path="/messages/:id" element={<Conversations />} />
 
           {/* Organization Routes */}
-          <Route path="/organization/setup" element={<ProtectedRoute advisorsOnly><OrganizationSetup /></ProtectedRoute>} />
           <Route path="/organization/advisors/:advisorId" element={<ProtectedRoute advisorsOnly><OrganizationAdvisorDetail /></ProtectedRoute>} />
           <Route path="/organization/dashboard" element={<ProtectedRoute advisorsOnly><OrganizationDashboard /></ProtectedRoute>} />
           </Route>

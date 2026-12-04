@@ -14,6 +14,7 @@ export enum AdvisorRole {
 }
 
 export enum Permission {
+  PLATFORM_ADMIN = 'platform:admin',
   ORG_ADMIN = 'org:admin',
   PROPERTY_LIST = 'property:list',
   PROPERTY_CREATE = 'property:create',
@@ -32,6 +33,7 @@ export interface User {
   phone?: string
   organizationId?: string
   organizationName?: string
+  requiresOrganization?: boolean
   roleInOrganization?: AdvisorRole
   permissions?: Permission[]
   createdAt: Date
@@ -44,6 +46,7 @@ export interface AuthPayload {
 }
 
 export interface SignUpPayload extends AuthPayload {
+  inviteCode: string
   firstName: string
   lastName: string
   phone: string
