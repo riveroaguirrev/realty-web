@@ -15,7 +15,7 @@ function loadUtility(name, dependencies = {}) {
 }
 
 const locations = loadUtility('searchLocation')
-const { readMapFilters, inMapBounds, mapFeatureCollection } = loadUtility('propertyMap', {
+const { readMapFilters, readExploreFilters, inMapBounds, mapFeatureCollection } = loadUtility('propertyMap', {
   './searchLocation': locations,
   '@shared/propertyParking': loadUtility('../../../shared/src/propertyParking'),
   './propertyOperations': loadUtility('propertyOperations'),
@@ -62,4 +62,12 @@ test('Mapbox neighborhood search uses its bbox or a geographic fallback around t
 test('map and grid keep the parking minimum when restoring search filters', () => {
   assert.deepEqual(readMapFilters(new URLSearchParams('parkingMin=2')), { parkingMin: 2 })
   assert.deepEqual(readMapFilters(new URLSearchParams('parkingMin=1.5')), {})
+})
+
+test('Explore restores only filters with visible controls', () => {
+  const query = new URLSearchParams('priceMin=100&priceMax=1500.50&bedroomsMin=2&bedroomsMax=3&bathroomsMin=1&bathroomsMax=2&areaMin=45&areaMax=100&parkingMin=2')
+  assert.deepEqual(readExploreFilters(query), { priceMax: 1500.5, bedroomsMin: 2, bathroomsMin: 1, areaMin: 45, parkingMin: 2 })
+  assert.equal(readMapFilters(query).areaMax, 100)
+  assert.deepEqual(readExploreFilters(new URLSearchParams('bedroomsMin=0&bathroomsMin=1.5')), {})
+  assert.deepEqual(readExploreFilters(new URLSearchParams('bedroomsMin=7')), { bedroomsMin: 7 })
 })

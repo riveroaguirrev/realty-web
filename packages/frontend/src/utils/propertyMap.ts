@@ -33,6 +33,16 @@ export function readMapFilters(params: URLSearchParams): SearchFilters {
   return filters
 }
 
+export function readExploreFilters(params: URLSearchParams): SearchFilters {
+  const filters = readMapFilters(params)
+  for (const key of ['priceMin', 'bedroomsMax', 'bathroomsMax', 'areaMax'] as const) delete filters[key]
+  for (const key of ['bedroomsMin', 'bathroomsMin'] as const) {
+    const count = filters[key]
+    if (!Number.isSafeInteger(count) || count === 0) delete filters[key]
+  }
+  return filters
+}
+
 export function inMapBounds(property: MapProperty, bounds: MapBounds): boolean {
   const longitude = ((property.longitude + 180) % 360 + 360) % 360 - 180
   const west = ((bounds.west + 180) % 360 + 360) % 360 - 180
