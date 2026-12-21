@@ -35,6 +35,14 @@ test('Lean: 3 bedrooms, Bs 2600 and garage; no pets required is not a restrictio
   const property = { ...p, type: 'APARTMENT', price: 2600, bedrooms: 3, parking: 1, title: 'Departamento parque ex combatientes', petPolicy: 'ALLOWED' }
   assert.equal(scoreRequirement(input, property).score, 100)
 })
+test('the parking count takes priority over a legacy garage flag', () => {
+  const criteria = { ...r, requiresGarage: true }
+  const match = property => scoreRequirement(criteria, { ...p, ...property }).breakdown.find(item => item.key === 'parking')
+  assert.equal(match({ parking: 2, hasGarage: false }).status, 'MATCH')
+  assert.equal(match({ parking: 0, hasGarage: true }).status, 'MISMATCH')
+  assert.equal(match({ parking: null, hasGarage: true }).status, 'MATCH')
+  assert.equal(match({ parking: null, hasGarage: false }).status, 'UNKNOWN')
+})
 test('never compare incompatible operations, types, currencies or cities', () => {
   for (const change of [{operation:'SALE'}, {operation:'ANTICRETIC'}, {type:'HOUSE'}, {currency:'USD'}, {city:'La Paz'}]) assert.equal(scoreRequirement(r, {...p, ...change}), null)
 })

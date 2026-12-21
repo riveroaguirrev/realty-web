@@ -3,10 +3,16 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const ts = require('typescript')
-const compiled = ts.transpileModule(fs.readFileSync(path.resolve(__dirname, '../src/utils/propertyWizard.ts'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText
-const loaded = { exports: {} }
-new Function('module', 'exports', compiled)(loaded, loaded.exports)
-const { validatePropertyStep } = loaded.exports
+function load(relativePath, dependencies = {}) {
+  const source = fs.readFileSync(path.resolve(__dirname, relativePath), 'utf8')
+  const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText
+  const loaded = { exports: {} }
+  new Function('require', 'module', 'exports', compiled)(id => dependencies[id], loaded, loaded.exports)
+  return loaded.exports
+}
+const { validatePropertyStep } = load('../src/utils/propertyWizard.ts', {
+  '@shared/propertyParking': load('../../shared/src/propertyParking.ts'),
+})
 const valid = { title: 'Departamento demo', price: 85000, commissionPercentage: 3, address: 'Dirección demo', city: 'Cochabamba', region: 'Cala Cala', latitude: -17.37, longitude: -66.17, bedrooms: 2, bathrooms: 2, areaSquareMeters: 92.5, isExclusive: false, locationMode: 'RADIUS', locationRadiusMeters: 500 }
 
 test('information step allows advancing before location and photos have been entered', () => {
@@ -28,4 +34,9 @@ test('photos are optional but the wizard rejects more than twenty before uploadi
   assert.equal(validatePropertyStep(2, valid, 0), null)
   assert.equal(validatePropertyStep(2, valid, 20), null)
   assert.ok(validatePropertyStep(2, valid, 21))
+})
+
+test('parking is optional, preserves zero and rejects invalid counts', () => {
+  for (const parking of [null, 0, 2]) assert.equal(validatePropertyStep(1, { ...valid, parking }, 0), null)
+  for (const parking of [-1, 1.5, 2147483648]) assert.equal(validatePropertyStep(1, { ...valid, parking }, 0).field, 'property-parking')
 })

@@ -17,6 +17,7 @@ function loadUtility(name, dependencies = {}) {
 const locations = loadUtility('searchLocation')
 const { readMapFilters, inMapBounds, mapFeatureCollection } = loadUtility('propertyMap', {
   './searchLocation': locations,
+  '@shared/propertyParking': loadUtility('../../../shared/src/propertyParking'),
   './propertyOperations': loadUtility('propertyOperations'),
   './mapGeometry': loadUtility('mapGeometry'),
 })
@@ -56,4 +57,9 @@ test('Mapbox neighborhood search uses its bbox or a geographic fallback around t
   const result = boundsForPlace({ center: [-66.15, -17.39], place_type: ['neighborhood'] })
   assert.equal(validSearchBounds(result), true)
   assert.ok(result.west < -66.15 && result.east > -66.15 && result.south < -17.39 && result.north > -17.39)
+})
+
+test('map and grid keep the parking minimum when restoring search filters', () => {
+  assert.deepEqual(readMapFilters(new URLSearchParams('parkingMin=2')), { parkingMin: 2 })
+  assert.deepEqual(readMapFilters(new URLSearchParams('parkingMin=1.5')), {})
 })

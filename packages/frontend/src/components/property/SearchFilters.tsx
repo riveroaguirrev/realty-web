@@ -1,3 +1,4 @@
+import { MAX_PARKING_COUNT } from '@shared/propertyParking'
 import { FilterSelect } from '@/components/ui/FilterSelect'
 import { CityAutocomplete } from './CityAutocomplete'
 import { boundsForPlace } from '@/utils/searchLocation'
@@ -5,11 +6,11 @@ import { useEffect, useState } from 'react'
 import { Icon, type IconName } from '@/components/ui/Icon'
 import { PROPERTY_TYPES } from '@/utils/propertyPresentation'
 import './SearchFilters.css'
-export interface SearchFilters { location?: string; west?: number; south?: number; east?: number; north?: number; operation?: string; currency?: string; city?: string; region?: string; type?: string; priceMin?: number; priceMax?: number; bedroomsMin?: number; bedroomsMax?: number; bathroomsMin?: number; bathroomsMax?: number; areaMin?: number; areaMax?: number }
-type NumericFilterKey = 'priceMin' | 'priceMax' | 'bedroomsMin' | 'bedroomsMax' | 'bathroomsMin' | 'bathroomsMax' | 'areaMin' | 'areaMax'
+export interface SearchFilters { location?: string; west?: number; south?: number; east?: number; north?: number; operation?: string; currency?: string; city?: string; region?: string; type?: string; priceMin?: number; priceMax?: number; bedroomsMin?: number; bedroomsMax?: number; bathroomsMin?: number; bathroomsMax?: number; parkingMin?: number; areaMin?: number; areaMax?: number }
+type NumericFilterKey = 'priceMin' | 'priceMax' | 'bedroomsMin' | 'bedroomsMax' | 'bathroomsMin' | 'bathroomsMax' | 'parkingMin' | 'areaMin' | 'areaMax'
 const numberIcons: Record<NumericFilterKey, IconName> = {
   priceMin: 'money', priceMax: 'money', bedroomsMin: 'bed', bedroomsMax: 'bed',
-  bathroomsMin: 'bath', bathroomsMax: 'bath', areaMin: 'area', areaMax: 'area',
+  bathroomsMin: 'bath', bathroomsMax: 'bath', parkingMin: 'car', areaMin: 'area', areaMax: 'area',
 }
 interface SearchFiltersProps { compact?: boolean; applySelectsImmediately?: boolean; onSearch: (filters: SearchFilters) => void; isLoading?: boolean; initialFilters?: SearchFilters }
 export const SearchFiltersComponent = ({ onSearch, isLoading = false, initialFilters = {}, compact = false, applySelectsImmediately = false }: SearchFiltersProps) => {
@@ -32,7 +33,7 @@ export const SearchFiltersComponent = ({ onSearch, isLoading = false, initialFil
     }
   }
   const numberField = (key: NumericFilterKey, label: string, placeholder = 'Sin límite') => {
-    const input = <input id={`filter-${key}`} type="number" min="0" step="any" value={filters[key] ?? ''} placeholder={placeholder} onChange={e => change(key, e.target.value, true)} />
+    const input = <input id={`filter-${key}`} type="number" min={key === 'parkingMin' ? 1 : 0} max={key === 'parkingMin' ? MAX_PARKING_COUNT : undefined} step={key === 'parkingMin' ? 1 : 'any'} value={filters[key] ?? ''} placeholder={placeholder} onChange={e => change(key, e.target.value, true)} />
     return <div className="field" key={key}>
       {compact && key === 'priceMax' && <svg className="search-field-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11Z"/><circle cx="7.5" cy="7.5" r="1"/></svg>}
       <label htmlFor={`filter-${key}`}>{label}</label>
@@ -53,7 +54,7 @@ export const SearchFiltersComponent = ({ onSearch, isLoading = false, initialFil
       {!compact && <div className="field"><label htmlFor="filter-operation">Operación</label><div className="advanced-filter-control"><Icon name="home" className="advanced-filter-icon" /><FilterSelect id="filter-operation" label="Operación" value={filters.operation || ''} options={[["", "Todas las operaciones"], ["SALE", "Venta"], ["RENTAL", "Alquiler"], ["ANTICRETIC", "Anticrético"]]} onChange={value => change('operation', value)} /></div></div>}
       <div className="field"><label htmlFor="filter-currency">Moneda</label><div className="advanced-filter-control"><Icon name="money" className="advanced-filter-icon" /><FilterSelect id="filter-currency" label="Moneda" value={filters.currency || ''} options={[["", "Todas las monedas"], ["USD", "Dólares (USD)"], ["BOB", "Bolivianos (BOB)"]]} onChange={value => change('currency', value)} /></div></div>
       <div className="field"><label htmlFor="filter-region">Región</label><div className="advanced-filter-control"><Icon name="pin" className="advanced-filter-icon" /><input id="filter-region" value={filters.region || ''} onChange={e => change('region',e.target.value)} placeholder="Todas las regiones" /></div></div>
-      {numberField('priceMin','Precio mínimo')}{numberField('bedroomsMin','Habitaciones mínimas')}{numberField('bedroomsMax','Habitaciones máximas')}{numberField('bathroomsMin','Baños mínimos')}{numberField('bathroomsMax','Baños máximos')}{numberField('areaMin','Superficie mínima (m²)')}{numberField('areaMax','Superficie máxima (m²)')}
+      {numberField('priceMin','Precio mínimo')}{numberField('bedroomsMin','Habitaciones mínimas')}{numberField('bedroomsMax','Habitaciones máximas')}{numberField('bathroomsMin','Baños mínimos')}{numberField('bathroomsMax','Baños máximos')}{numberField('parkingMin','Parqueos mínimos')}{numberField('areaMin','Superficie mínima (m²)')}{numberField('areaMax','Superficie máxima (m²)')}
     </div>}{error && <p role="alert" className="form-error">{error}</p>}
   </form>
 }

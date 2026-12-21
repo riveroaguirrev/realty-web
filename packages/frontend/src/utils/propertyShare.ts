@@ -101,7 +101,7 @@ export function buildPropertyShareMessage(property: ShareableProperty, contact?:
   if (p.bathrooms != null && p.bathrooms > 0) characteristics.push(`🚿 ${p.bathrooms} ${p.bathrooms === 1 ? 'baño' : 'baños'}`)
   if (p.lotSize != null && p.lotSize > 0) characteristics.push(`🌿 Terreno: ${quantity(p.lotSize)} m²`)
   if (p.parking != null && p.parking > 0) characteristics.push(`🚗 ${p.parking} ${p.parking === 1 ? 'parqueo' : 'parqueos'}`)
-  else if (p.hasGarage) characteristics.push('🚗 Garaje')
+  else if (p.parking == null && p.hasGarage) characteristics.push('🚗 Garaje')
   const furnished = p.furnished === 'FULLY_FURNISHED' ? 'Amoblado' : p.furnished === 'PARTIALLY_FURNISHED' ? 'Parcialmente amoblado'
     : !p.furnished && p.rentalFurnished === true ? 'Amoblado' : ''
   if (furnished && p.type !== 'LAND') characteristics.push(`🛋️ ${furnished}`)

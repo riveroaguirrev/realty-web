@@ -1,5 +1,6 @@
 import { ApiError as AccountApiError } from '@/utils/errors'
 import { errorResponse as accountErrorResponse } from '@/lib/auth-route'
+import { isParkingCount } from '@shared/propertyParking'
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyAuth } from '@/middleware/auth'
 import { propertyService } from '@/services/property.service'
@@ -28,6 +29,11 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
     const bedroomsMax = searchParams.get('bedroomsMax') ? parseInt(searchParams.get('bedroomsMax')!) : undefined
     const bathroomsMin = searchParams.get('bathroomsMin') ? parseInt(searchParams.get('bathroomsMin')!) : undefined
     const bathroomsMax = searchParams.get('bathroomsMax') ? parseInt(searchParams.get('bathroomsMax')!) : undefined
+    const parkingParam = searchParams.get('parkingMin')?.trim()
+    const parkingMin = parkingParam ? Number(parkingParam) : undefined
+    if (parkingMin !== undefined && !isParkingCount(parkingMin)) {
+      return NextResponse.json({ success: false, error: { code: 'INVALID_PARKING_MIN', message: 'Ingresa una cantidad válida de parqueos.' } }, { status: 400 })
+    }
     const areaMin = searchParams.get('areaMin') ? Number(searchParams.get('areaMin')) : undefined
     const areaMax = searchParams.get('areaMax') ? Number(searchParams.get('areaMax')) : undefined
     const page = searchParams.get('page') ? parseInt(searchParams.get('page')!) : 1
@@ -50,6 +56,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
       bedroomsMax,
       bathroomsMin,
       bathroomsMax,
+      parkingMin,
       areaMin,
       areaMax,
       page,

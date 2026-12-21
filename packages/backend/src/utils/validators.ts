@@ -1,5 +1,6 @@
 import { emailSchema, passwordSchema, registerSchema, loginSchema } from '@shared/validation/auth'
 import type { PropertyStatus, PropertyType } from '@prisma/client'
+import { isParkingCount } from '@shared/propertyParking'
 import { isPropertyStatus } from '@shared/propertyStatus'
 
 export const validateEmail = (value: unknown) => emailSchema.safeParse(value).success
@@ -32,6 +33,7 @@ export interface PropertyInput {
   region: string
   bedrooms?: number
   bathrooms?: number
+  parking?: number | null
   areaSquareMeters?: number
   images: string[]
   status?: PropertyStatus
@@ -104,6 +106,9 @@ export const validatePropertyInput = (payload: any) => {
   const bedrooms = validateOptionalCount(body.bedrooms, 'Bedrooms', errors)
   const bathrooms = validateOptionalCount(body.bathrooms, 'Bathrooms', errors)
 
+  const parking: unknown = body.parking
+  if (parking != null && !isParkingCount(parking)) errors.push('Ingresa una cantidad válida de parqueos.')
+
   let areaSquareMeters: number | undefined
   if (body.areaSquareMeters !== undefined && body.areaSquareMeters !== null) {
     if (!isNonNegativeNumber(body.areaSquareMeters)) errors.push('Area must be a non-negative number')
@@ -139,6 +144,7 @@ export const validatePropertyInput = (payload: any) => {
     region: body.region.trim(),
     bedrooms,
     bathrooms,
+    parking: isParkingCount(parking) ? parking : parking === null ? null : undefined,
     areaSquareMeters,
     images,
     status: body.status,

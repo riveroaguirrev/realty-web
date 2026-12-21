@@ -1,10 +1,12 @@
+import { isParkingCount } from '@shared/propertyParking'
+
 export const PROPERTY_STEPS = ['Información', 'Ubicación', 'Fotografías', 'Revisión'] as const
 
 interface PropertyDraft {
   title: string; price: number; commissionPercentage: number
   address: string; city: string; region: string
   latitude: number | null; longitude: number | null
-  bedrooms: number; bathrooms: number; areaSquareMeters: number
+  bedrooms: number; bathrooms: number; areaSquareMeters: number; parking?: number | null
   isExclusive: boolean; locationMode: string; locationRadiusMeters: number
 }
 export interface PropertyStepError { message: string; field?: string }
@@ -27,6 +29,7 @@ export function validatePropertyStep(step: number, data: PropertyDraft, imageCou
     for (const [field, label] of [['bedrooms', 'habitaciones'], ['bathrooms', 'baños']] as const) {
       if (!Number.isInteger(data[field]) || data[field] < 0) return { message: `La cantidad de ${label} debe ser un número entero positivo o cero.`, field: `property-${field}` }
     }
+    if (data.parking != null && !isParkingCount(data.parking)) return { message: 'Ingresa una cantidad válida de parqueos.', field: 'property-parking' }
     if (!Number.isFinite(data.areaSquareMeters) || data.areaSquareMeters < 0) return { message: 'La superficie debe ser un número positivo o cero.', field: 'property-areaSquareMeters' }
   }
   if (step === 2 && imageCount > 20) return { message: 'Puedes agregar hasta 20 fotografías. Quita algunas antes de continuar.', field: 'property-images' }

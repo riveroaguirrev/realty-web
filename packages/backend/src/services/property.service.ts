@@ -192,6 +192,7 @@ export class PropertyService {
     bedroomsMax?: number
     bathroomsMin?: number
     bathroomsMax?: number
+    parkingMin?: number
     areaMin?: number
     areaMax?: number
     organizationId?: string
@@ -237,6 +238,16 @@ export class PropertyService {
       if (filters.bathroomsMax !== undefined) where.bathrooms.lte = filters.bathroomsMax
     }
 
+    if (filters?.parkingMin) {
+      const minimum = filters.parkingMin
+      // A legacy garage flag confirms at least one space only when the count is unknown.
+      if (minimum === 1) {
+        where.AND = [{ OR: [{ parking: { gte: minimum } }, { parking: null, hasGarage: true }] }]
+      } else {
+        where.parking = { gte: minimum }
+      }
+    }
+
     if (filters?.areaMin !== undefined || filters?.areaMax !== undefined) {
       where.areaSquareMeters = {}
       if (filters.areaMin !== undefined) where.areaSquareMeters.gte = filters.areaMin
@@ -251,7 +262,7 @@ export class PropertyService {
         prisma.property.findMany({
           where: locatedWhere, take: limit, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
           select: { id: true, title: true, price: true, currency: true, type: true, operation: true,
-            city: true, region: true, bedrooms: true, bathrooms: true, areaSquareMeters: true,
+            city: true, region: true, bedrooms: true, bathrooms: true, parking: true, areaSquareMeters: true,
             images: true, latitude: true, longitude: true, isExclusive: true, locationMode: true,
             locationRadiusMeters: true, address: true },
         }),
@@ -342,6 +353,7 @@ export class PropertyService {
           longitude: data.longitude,
           bedrooms: data.bedrooms ?? null,
           bathrooms: data.bathrooms ?? null,
+          parking: data.parking,
           areaSquareMeters: data.areaSquareMeters ?? null,
           images: data.images,
           ...((data.status || data.operation !== existing.operation) && {

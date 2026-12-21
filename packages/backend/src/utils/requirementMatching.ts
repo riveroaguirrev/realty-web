@@ -58,7 +58,14 @@ export function scoreRequirement(r: Criteria, p: Candidate) {
     const max = r.priceMax == null ? Infinity : Number(r.priceMax)
     add('budget', 'Presupuesto', [{ result: Number(p.price) >= min && Number(p.price) <= max, yes: 'Dentro del presupuesto', no: 'Fuera del presupuesto' }])
   } else reasons.push('Presupuesto abierto')
-  if (r.requiresGarage) add('parking', 'Parqueo', [{ result: p.hasGarage || (p.parking || 0) > 0 ? true : p.parking === 0 ? false : null, yes: 'Tiene parqueo', no: 'Parqueo no indicado' }])
+  if (r.requiresGarage) {
+    const hasParking = p.parking == null ? (p.hasGarage || null) : p.parking > 0
+    add('parking', 'Parqueo', [{
+      result: hasParking,
+      yes: p.parking != null && p.parking > 1 ? `${p.parking} parqueos indicados` : 'Tiene parqueo',
+      no: p.parking === 0 ? 'Sin parqueo' : 'Parqueo no indicado',
+    }])
+  }
   if (r.petsRequired) add('pets', 'Mascotas', [{ result: p.petPolicy === 'RESTRICTIONS' ? null : p.petsAllowed || p.petPolicy === 'ALLOWED', yes: 'Admite mascotas', no: 'Mascotas no permitidas' }])
   if (r.areaMin != null) add('area', 'Superficie', [numericMinimum(r.areaMin, p.areaSquareMeters, 'Superficie')])
 

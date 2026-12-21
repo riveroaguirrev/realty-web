@@ -1,4 +1,5 @@
 import { PropertyPhoto } from './PropertyPhoto'
+import { MAX_PARKING_COUNT } from '@shared/propertyParking'
 import { useAuth } from '@/hooks/useAuth'
 import { PROPERTY_STEPS, validatePropertyStep } from '@/utils/propertyWizard'
 import './PropertyForm.css'
@@ -14,14 +15,14 @@ import { getErrorMessage } from '@/utils/errorMessage'
 import { PROPERTY_STATUS_OPTIONS, getPropertyStatusDescription, propertyStatusValue } from '@/utils/propertyStatus'
 import { FilterSelect } from '@/components/ui/FilterSelect'
 
-const NUMERIC_FIELDS = ['price', 'bedrooms', 'bathrooms', 'areaSquareMeters']
+const NUMERIC_FIELDS = ['price', 'bedrooms', 'bathrooms', 'areaSquareMeters', 'parking']
 const INPUT_CLASS = 'property-control'
 const LABEL_CLASS = 'property-label'
 const STEP_ICONS: IconName[] = ['home', 'pin', 'photos', 'check']
 
 const FIELD_ICONS: Record<string, IconName> = {
   title: 'edit', address: 'pin', region: 'map', areaSquareMeters: 'area',
-  bedrooms: 'bed', bathrooms: 'bath',
+  bedrooms: 'bed', bathrooms: 'bath', parking: 'car',
 }
 const FieldControl = ({ icon, children }: { icon: IconName; children: ReactNode }) => (
   <div className="property-icon-control"><Icon name={icon} className="property-control-icon" />{children}</div>
@@ -39,6 +40,7 @@ export interface EditableProperty {
   region: string
   bedrooms?: number | null
   bathrooms?: number | null
+  parking?: number | null
   areaSquareMeters?: number | string | null
   images?: string[]
   status?: string
@@ -80,6 +82,7 @@ const EMPTY_FORM = {
   region: '',
   bedrooms: 0,
   bathrooms: 0,
+  parking: null as number | null,
   areaSquareMeters: 0,
   status: 'AVAILABLE',
   isExclusive: false,
@@ -109,6 +112,7 @@ const toFormData = (property?: EditableProperty) =>
         region: property.region,
         bedrooms: property.bedrooms ?? 0,
         bathrooms: property.bathrooms ?? 0,
+        parking: property.parking ?? null,
         areaSquareMeters: Number(property.areaSquareMeters ?? 0),
         status: propertyStatusValue(property.status ?? 'AVAILABLE'),
         isExclusive: property.isExclusive ?? false,
@@ -197,7 +201,7 @@ export const PropertyForm = ({ token, property, onSubmit }: PropertyFormProps) =
     const { name, value } = e.target
     setFormData((prev) => ({
       ...prev,
-      [name]: NUMERIC_FIELDS.includes(name) ? Number(value) : value,
+      [name]: name === 'parking' && value === '' ? null : NUMERIC_FIELDS.includes(name) ? Number(value) : value,
     }))
   }
 
@@ -311,7 +315,7 @@ export const PropertyForm = ({ token, property, onSubmit }: PropertyFormProps) =
 
   const field = (name: keyof typeof formData, label: string, required = false, placeholder?: string) => <div>
     <label htmlFor={`property-${name}`} className={LABEL_CLASS}>{label}{required ? ' *' : ''}</label>
-    <FieldControl icon={FIELD_ICONS[name] ?? 'file'}><input id={`property-${name}`} name={name} type={NUMERIC_FIELDS.includes(name) ? 'number' : 'text'} value={String(formData[name] ?? '')} onChange={handleChange} className={INPUT_CLASS} required={required} placeholder={placeholder} min={NUMERIC_FIELDS.includes(name) ? 0 : undefined} step={NUMERIC_FIELDS.includes(name) ? name === 'areaSquareMeters' ? '0.01' : '1' : undefined} /></FieldControl>
+    <FieldControl icon={FIELD_ICONS[name] ?? 'file'}><input id={`property-${name}`} name={name} type={NUMERIC_FIELDS.includes(name) ? 'number' : 'text'} value={String(formData[name] ?? '')} onChange={handleChange} className={INPUT_CLASS} required={required} placeholder={placeholder} max={name === 'parking' ? MAX_PARKING_COUNT : undefined} min={NUMERIC_FIELDS.includes(name) ? 0 : undefined} step={NUMERIC_FIELDS.includes(name) ? name === 'areaSquareMeters' ? '0.01' : '1' : undefined} /></FieldControl>
   </div>
   return <form ref={formRef} onSubmit={handleSubmit} className={`property-form ${!isEditing ? 'property-wizard' : ''} bg-white shadow rounded-xl p-8`}>
     <div className="page-heading"><div><p className="eyebrow">{isEditing ? 'ACTUALIZA TU PUBLICACIÓN' : 'UNA NUEVA OPORTUNIDAD'}</p><h1>{isEditing ? 'Editar propiedad' : 'Publicar propiedad'}</h1><p>{isEditing ? 'Edita por secciones. Guarda al terminar.' : 'Completa, revisa y publica.'}</p></div></div>
@@ -397,7 +401,7 @@ export const PropertyForm = ({ token, property, onSubmit }: PropertyFormProps) =
           {!formData.isExclusive && <p className="location-privacy-note">Tu dirección exacta queda protegida; los demás verán la zona.</p>}
         </div>
 
-        <div className="property-fields">{field('address','Dirección',true)}<CityAutocomplete icon="pin" value={formData.city} onChange={city => setFormData(prev => ({ ...prev, city }))} />{field('region','Zona o barrio',true)}{field('areaSquareMeters','Superficie (m²)')}{field('bedrooms','Habitaciones')}{field('bathrooms','Baños')}</div>
+        <div className="property-fields">{field('address','Dirección',true)}<CityAutocomplete icon="pin" value={formData.city} onChange={city => setFormData(prev => ({ ...prev, city }))} />{field('region','Zona o barrio',true)}{field('areaSquareMeters','Superficie (m²)')}{field('bedrooms','Habitaciones')}{field('bathrooms','Baños')}{field('parking', 'Cantidad de parqueos', false, 'Sin especificar')}</div>
       </section>}
       {(isEditing || step === 2) && <section className="form-section property-photos-section" data-editor-section="2" id="property-section-photos"><div className="form-section-heading"><span className="step-number"><Icon name="photos" /></span><div><h3 tabIndex={-1}>Fotografías</h3><p>Toca una foto para ajustar su encuadre.</p></div></div>
         <label htmlFor="property-images" className="photo-upload">
@@ -427,7 +431,7 @@ export const PropertyForm = ({ token, property, onSubmit }: PropertyFormProps) =
         <div className="wizard-review-overview">{previews[0] ? <img src={previews[0]} alt="Portada de la propiedad" /> : <span className="wizard-review-placeholder"><Icon name="home" width="38" height="38" /></span>}<div><span className="eyebrow">{formData.operation === 'RENTAL' ? 'Alquiler' : formData.operation === 'ANTICRETIC' ? 'Anticrético' : 'Venta'} · {PROPERTY_TYPES[formData.type] || formData.type}</span><h3>{formData.title}</h3><strong>{formatPrice(formData.price, formData.currency)}</strong><p>{formData.city} · {formData.region}</p></div></div>
         <div className="wizard-review-grid">
           <div className="wizard-review-card"><div className="wizard-review-card-heading"><h4>Información principal</h4><button type="button" className="text-link" onClick={() => goToStep(0)}><Icon name="edit" width="15" height="15" />Editar</button></div><p className="wizard-review-description">{formData.description || 'Sin notas adicionales.'}</p><dl><div><dt><Icon name="money" width="17" height="17" />Comisión</dt><dd>{formData.commissionPercentage}%</dd></div><div><dt><Icon name="sofa" width="17" height="17" />Amoblado</dt><dd>{formData.furnished === 'UNFURNISHED' ? 'No' : 'Sí'}</dd></div><div><dt><Icon name="paw" width="17" height="17" />Mascotas</dt><dd>{formData.petsAllowed ? 'Permitidas' : 'No permitidas'}</dd></div><div><dt><Icon name="money" width="17" height="17" />Expensas incluidas</dt><dd>{formData.expensesIncluded ? 'Sí' : 'No'}</dd></div><div><dt><Icon name="wifi" width="17" height="17" />Wifi incluido</dt><dd>{formData.wifiIncluded ? 'Sí' : 'No'}</dd></div></dl></div>
-          <div className="wizard-review-card"><div className="wizard-review-card-heading"><h4>Ubicación y características</h4><button type="button" className="text-link" onClick={() => goToStep(1)}><Icon name="edit" width="15" height="15" />Editar</button></div><p>{formData.address}<br />{formData.region}, {formData.city}</p><dl><div><dt><Icon name="eye" width="17" height="17" />Visibilidad</dt><dd>{formData.visibility === 'ORGANIZATION' ? 'Solo mi organización' : 'Todos'}</dd></div><div><dt><Icon name="pin" width="17" height="17" />Ubicación pública</dt><dd>{formData.isExclusive && formData.locationMode === 'EXACT' ? 'Exacta' : `Zona de ${formData.locationRadiusMeters} m`}</dd></div><div><dt><Icon name="shield" width="17" height="17" />Exclusiva</dt><dd>{formData.isExclusive ? 'Sí' : 'No'}</dd></div><div><dt><Icon name="area" width="17" height="17" />Superficie</dt><dd>{formData.areaSquareMeters ? `${formData.areaSquareMeters} m²` : 'Sin especificar'}</dd></div><div><dt><Icon name="bed" width="17" height="17" />Habitaciones</dt><dd>{formData.bedrooms || 'Sin especificar'}</dd></div><div><dt><Icon name="bath" width="17" height="17" />Baños</dt><dd>{formData.bathrooms || 'Sin especificar'}</dd></div></dl></div>
+          <div className="wizard-review-card"><div className="wizard-review-card-heading"><h4>Ubicación y características</h4><button type="button" className="text-link" onClick={() => goToStep(1)}><Icon name="edit" width="15" height="15" />Editar</button></div><p>{formData.address}<br />{formData.region}, {formData.city}</p><dl><div><dt><Icon name="eye" width="17" height="17" />Visibilidad</dt><dd>{formData.visibility === 'ORGANIZATION' ? 'Solo mi organización' : 'Todos'}</dd></div><div><dt><Icon name="pin" width="17" height="17" />Ubicación pública</dt><dd>{formData.isExclusive && formData.locationMode === 'EXACT' ? 'Exacta' : `Zona de ${formData.locationRadiusMeters} m`}</dd></div><div><dt><Icon name="shield" width="17" height="17" />Exclusiva</dt><dd>{formData.isExclusive ? 'Sí' : 'No'}</dd></div><div><dt><Icon name="area" width="17" height="17" />Superficie</dt><dd>{formData.areaSquareMeters ? `${formData.areaSquareMeters} m²` : 'Sin especificar'}</dd></div><div><dt><Icon name="bed" width="17" height="17" />Habitaciones</dt><dd>{formData.bedrooms || 'Sin especificar'}</dd></div><div><dt><Icon name="bath" width="17" height="17" />Baños</dt><dd>{formData.bathrooms || 'Sin especificar'}</dd></div><div><dt><Icon name="car" width="17" height="17" />Parqueos</dt><dd>{formData.parking ?? 'Sin especificar'}</dd></div></dl></div>
           <div className="wizard-review-card wizard-review-photos"><div className="wizard-review-card-heading"><h4>Fotografías · {images.length}</h4><button type="button" className="text-link" onClick={() => goToStep(2)}><Icon name="edit" width="15" height="15" />Editar</button></div>{previews.length ? <div className="wizard-review-thumbnails">{previews.map((src, index) => <img key={src} src={src} alt={`Fotografía ${index + 1}${index === 0 ? ' · Portada' : ''}`} />)}</div> : <p>Sin fotos. Puedes agregarlas después.</p>}</div>
         </div>
         <p className="wizard-publish-hint"><Icon name="check" />Al publicar, la propiedad aparecerá en Explorar y en el mapa.</p>

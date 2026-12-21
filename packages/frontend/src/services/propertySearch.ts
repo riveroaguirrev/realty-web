@@ -21,6 +21,7 @@ export const propertySearchAPI = {
       bedroomsMax?: number
       bathroomsMin?: number
       bathroomsMax?: number
+      parkingMin?: number
       areaMin?: number
       areaMax?: number
       page?: number
@@ -42,6 +43,7 @@ export const propertySearchAPI = {
     if (filters?.bedroomsMax !== undefined) params.append('bedroomsMax', filters.bedroomsMax.toString())
     if (filters?.bathroomsMin !== undefined) params.append('bathroomsMin', filters.bathroomsMin.toString())
     if (filters?.bathroomsMax !== undefined) params.append('bathroomsMax', filters.bathroomsMax.toString())
+    if (filters?.parkingMin !== undefined) params.append('parkingMin', filters.parkingMin.toString())
     if (filters?.areaMin !== undefined) params.append('areaMin', filters.areaMin.toString())
     if (filters?.areaMax !== undefined) params.append('areaMax', filters.areaMax.toString())
     params.append('page', (filters?.page || 1).toString())

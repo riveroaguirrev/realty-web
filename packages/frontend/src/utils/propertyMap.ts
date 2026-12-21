@@ -1,3 +1,4 @@
+import { isParkingCount } from '@shared/propertyParking'
 import { validSearchBounds } from './searchLocation'
 import { propertyOperation, propertyOperationColor } from './propertyOperations'
 import { radiusPolygon } from './mapGeometry'
@@ -24,6 +25,8 @@ export function readMapFilters(params: URLSearchParams): SearchFilters {
     const value = params.get(key)
     if (value?.trim() && Number.isFinite(Number(value)) && Number(value) >= 0) filters[key] = Number(value)
   }
+  const parking = params.get('parkingMin')?.trim()
+  if (parking && isParkingCount(Number(parking))) filters.parkingMin = Number(parking)
   const bounds = Object.fromEntries(['west', 'south', 'east', 'north'].map(key => [key, params.get(key)?.trim() ? Number(params.get(key)) : undefined]))
   if (validSearchBounds(bounds)) Object.assign(filters, bounds)
   else delete filters.location

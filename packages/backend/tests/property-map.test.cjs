@@ -52,12 +52,28 @@ test('Mapbox geographic bounds constrain discovery and counts in both map and gr
         count: async args => { counts.push(args.where); return 0 },
       } } },
     })
-    await propertyService.searchProperties({ mapView, west: -66.3, east: -66.1, south: -17.5, north: -17.2, type: 'APARTMENT' })
+    await propertyService.searchProperties({ mapView, west: -66.3, east: -66.1, south: -17.5, north: -17.2, type: 'APARTMENT', parkingMin: 2 })
     assert.equal(query.where.longitude.gte, -66.3)
     assert.equal(query.where.longitude.lte, -66.1)
     assert.equal(query.where.latitude.gte, -17.5)
     assert.equal(query.where.latitude.lte, -17.2)
     assert.equal(query.where.type, 'APARTMENT')
+    assert.deepEqual(query.where.parking, { gte: 2 })
     assert.ok(counts.every(where => where.longitude.gte === -66.3 && where.latitude.lte === -17.2))
   }
+})
+
+test('a legacy garage can match a one-space filter without overriding audience restrictions', async () => {
+  let where
+  const { propertyService } = load('../src/services/property.service.ts', {
+    '@/lib/permissions': permissions,
+    '@/utils/propertyLocation': location,
+    '@/lib/prisma': { prisma: { property: {
+      findMany: async args => { where = args.where; return [] },
+      count: async () => 0,
+    } } },
+  })
+  await propertyService.searchProperties({ parkingMin: 1 })
+  assert.deepEqual(where.OR, [{ visibility: 'PUBLIC' }])
+  assert.deepEqual(where.AND, [{ OR: [{ parking: { gte: 1 } }, { parking: null, hasGarage: true }] }])
 })
