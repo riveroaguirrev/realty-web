@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { PROPERTY_TYPE_IDS } from '@shared/propertyTypes'
 const list = z.array(z.string().trim().min(1).max(100)).max(12)
 const amount = z.number().finite().min(0).max(9999999999).nullable().optional()
 const count = z.number().int().min(0).max(100).nullable().optional()
@@ -7,7 +8,7 @@ export const requirementInput = z.object({
   title: z.string().trim().min(5, 'Escribe un título de al menos 5 caracteres.').max(180),
   description: z.string().trim().max(3000).optional(),
   operation: z.enum(['SALE', 'RENTAL', 'ANTICRETIC']),
-  propertyType: z.array(z.enum(['RESIDENTIAL', 'COMMERCIAL', 'LAND', 'APARTMENT', 'HOUSE', 'OFFICE', 'INDUSTRIAL'])).min(1).max(7),
+  propertyType: z.array(z.enum(PROPERTY_TYPE_IDS)).min(1).max(PROPERTY_TYPE_IDS.length),
   currency: z.enum(['BOB', 'USD']),
   priceMin: amount,
   priceMax: amount,

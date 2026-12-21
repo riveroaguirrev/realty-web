@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { CityAutocomplete } from './CityAutocomplete'
 import type { SearchFilters } from './SearchFilters'
 import { Icon } from '@/components/ui/Icon'
-import { PROPERTY_TYPES } from '@/utils/propertyPresentation'
+import { PROPERTY_TYPE_OPTIONS } from '@/utils/propertyPresentation'
 import { boundsForPlace } from '@/utils/searchLocation'
 import './DiscoveryHero.css'
 
@@ -41,7 +41,7 @@ export function DiscoveryHero() {
       </div>
       <div className="discovery-field discovery-select discovery-type">
         <Icon name="home" />
-        <FilterSelect variant="hero" id="discovery-type" label="Tipo de inmueble" value={filters.type || ''} options={[[ '', 'Todos'], ...Object.entries(PROPERTY_TYPES)]} onChange={type => setFilters(previous => ({ ...previous, type }))} />
+        <FilterSelect variant="hero" id="discovery-type" label="Tipo de inmueble" value={filters.type || ''} options={[[ '', 'Todos'], ...PROPERTY_TYPE_OPTIONS]} onChange={type => setFilters(previous => ({ ...previous, type }))} />
       </div>
       <button type="submit" className="discovery-submit"><Icon name="search" />Buscar</button>
     </form>

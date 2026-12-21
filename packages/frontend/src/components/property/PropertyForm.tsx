@@ -8,12 +8,13 @@ import { Icon, type IconName } from '@/components/ui/Icon'
 import { PropertyImageEditor } from './PropertyImageEditor'
 import { PropertyLocationMap } from '@/components/map/PropertyLocationMap'
 import { Link } from 'react-router-dom'
-import { PROPERTY_TYPES, formatPrice } from '@/utils/propertyPresentation'
+import { PROPERTY_TYPES, PROPERTY_TYPE_OPTIONS, formatPrice } from '@/utils/propertyPresentation'
 import { FormEvent, useState, useEffect, useRef, type ReactNode } from 'react'
 import { propertyAPI } from '@/services/property'
 import { getErrorMessage } from '@/utils/errorMessage'
 import { PROPERTY_STATUS_OPTIONS, getPropertyStatusDescription, propertyStatusValue } from '@/utils/propertyStatus'
 import { FilterSelect } from '@/components/ui/FilterSelect'
+import { isSelectablePropertyType } from '@shared/propertyTypes'
 
 const NUMERIC_FIELDS = ['price', 'bedrooms', 'bathrooms', 'areaSquareMeters', 'parking']
 const INPUT_CLASS = 'property-control'
@@ -69,7 +70,7 @@ const EMPTY_FORM = {
   title: '',
   operation: 'SALE' as 'SALE' | 'RENTAL' | 'ANTICRETIC',
   description: '',
-  type: 'RESIDENTIAL',
+  type: '',
   price: 0,
   currency: 'USD' as 'USD' | 'BOB',
   furnished: 'UNFURNISHED' as 'UNFURNISHED' | 'PARTIALLY_FURNISHED' | 'FULLY_FURNISHED',
@@ -99,7 +100,7 @@ const toFormData = (property?: EditableProperty) =>
         title: property.title,
         operation: property.operation ?? 'SALE',
         description: property.description ?? '',
-        type: property.type,
+        type: isSelectablePropertyType(property.type) ? property.type : '',
         price: Number(property.price),
         currency: property.currency === 'BOB' ? 'BOB' : 'USD',
         furnished: property.furnished === 'FULLY_FURNISHED' || property.furnished === 'PARTIALLY_FURNISHED' ? property.furnished : 'UNFURNISHED',
@@ -282,6 +283,11 @@ export const PropertyForm = ({ token, property, onSubmit }: PropertyFormProps) =
       }
       if (step < 3) { goToStep(step + 1); return }
     }
+    if (isEditing && !isSelectablePropertyType(formData.type)) {
+      setError('Selecciona un tipo de propiedad.')
+      document.getElementById('property-type')?.focus()
+      return
+    }
     if (formData.latitude == null || formData.longitude == null) {
       setError('Selecciona la ubicación o el centro de la zona en el mapa antes de publicar.')
       return
@@ -339,7 +345,7 @@ export const PropertyForm = ({ token, property, onSubmit }: PropertyFormProps) =
           </div>
           <div>
             <label htmlFor="property-type" className={LABEL_CLASS}>Tipo de propiedad *</label>
-            <FieldControl icon="building"><FilterSelect id="property-type" label="Tipo de propiedad" value={formData.type} disabled={isLoading || success} onChange={type => setFormData(prev => ({ ...prev, type }))} options={Object.entries(PROPERTY_TYPES)} /></FieldControl>
+            <FieldControl icon="building"><FilterSelect id="property-type" label="Tipo de propiedad" value={formData.type} disabled={isLoading || success} onChange={type => setFormData(prev => ({ ...prev, type }))} options={PROPERTY_TYPE_OPTIONS} /></FieldControl>
           </div>
           <div>
             <label htmlFor="property-price" className={LABEL_CLASS}>Precio *</label>

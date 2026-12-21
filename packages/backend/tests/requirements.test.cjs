@@ -7,7 +7,7 @@ function load(relative) {
   const filename = path.resolve(__dirname, relative)
   const source = ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText
   const module = { exports: {} }
-  new Function('require', 'module', 'exports', source)(require, module, module.exports)
+  new Function('require', 'module', 'exports', source)(id => id === '@shared/propertyTypes' ? load('../../shared/src/propertyTypes.ts') : require(id), module, module.exports)
   return module.exports
 }
 const propertyPermissionsSource = ts.transpileModule(fs.readFileSync(path.resolve(__dirname, '../src/lib/permissions.ts'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
@@ -110,7 +110,7 @@ test('zone matching uses word boundaries, rather than confusing Norte with a lon
   assert.equal(result.breakdown.find(c => c.key === 'zone').status, 'UNKNOWN')
 })
 test('validation rejects inverted budgets, empty cities, invalid enums and negative surface', () => {
-  for (const change of [{priceMin:5000}, {cities:[]}, {operation:'LEASE'}, {currency:'EUR'}, {propertyType:[]}, {areaMin:-1}, {bedroomsMin:2.5}, {requiresGarage:'true'}]) assert.equal(requirementInput.safeParse({...r,...change}).success, false)
+  for (const change of [{priceMin:5000}, {cities:[]}, {operation:'LEASE'}, {currency:'EUR'}, {propertyType:[]}, {propertyType:['RESIDENTIAL']}, {areaMin:-1}, {bedroomsMin:2.5}, {requiresGarage:'true'}]) assert.equal(requirementInput.safeParse({...r,...change}).success, false)
   assert.equal(requirementInput.parse({...r,buyerId:'forged',status:'FULFILLED'}).buyerId, undefined)
 })
 

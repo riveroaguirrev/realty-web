@@ -11,13 +11,17 @@ function load(relativePath, dependencies = {}) {
   return loaded.exports
 }
 const { validatePropertyStep } = load('../src/utils/propertyWizard.ts', {
+  '@shared/propertyTypes': load('../../shared/src/propertyTypes.ts'),
   '@shared/propertyParking': load('../../shared/src/propertyParking.ts'),
 })
-const valid = { title: 'Departamento demo', price: 85000, commissionPercentage: 3, address: 'Dirección demo', city: 'Cochabamba', region: 'Cala Cala', latitude: -17.37, longitude: -66.17, bedrooms: 2, bathrooms: 2, areaSquareMeters: 92.5, isExclusive: false, locationMode: 'RADIUS', locationRadiusMeters: 500 }
+const valid = { type: 'APARTMENT', title: 'Departamento demo', price: 85000, commissionPercentage: 3, address: 'Dirección demo', city: 'Cochabamba', region: 'Cala Cala', latitude: -17.37, longitude: -66.17, bedrooms: 2, bathrooms: 2, areaSquareMeters: 92.5, isExclusive: false, locationMode: 'RADIUS', locationRadiusMeters: 500 }
 
 test('information step allows advancing before location and photos have been entered', () => {
   assert.equal(validatePropertyStep(0, { ...valid, address: '', city: '', region: '', latitude: null, longitude: null }, 0), null)
   assert.equal(validatePropertyStep(0, { ...valid, title: '  ' }, 0).field, 'property-title')
+  for (const type of ['', 'RESIDENTIAL']) {
+    assert.equal(validatePropertyStep(0, { ...valid, type }, 0).field, 'property-type')
+  }
   for (const price of [0, -5, Infinity, NaN]) assert.equal(validatePropertyStep(0, { ...valid, price }, 0).field, 'property-price')
   assert.ok(validatePropertyStep(0, { ...valid, commissionPercentage: 101 }, 0))
 })

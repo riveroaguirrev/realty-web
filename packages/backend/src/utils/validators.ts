@@ -1,4 +1,5 @@
 import { emailSchema, passwordSchema, registerSchema, loginSchema } from '@shared/validation/auth'
+import { isSelectablePropertyType } from '@shared/propertyTypes'
 import type { PropertyStatus, PropertyType } from '@prisma/client'
 import { isParkingCount } from '@shared/propertyParking'
 import { isPropertyStatus } from '@shared/propertyStatus'
@@ -12,7 +13,6 @@ const validate = (schema: typeof registerSchema | typeof loginSchema, payload: u
 export const validateSignUp = (payload: unknown) => validate(registerSchema, payload)
 export const validateLogin = (payload: unknown) => validate(loginSchema, payload)
 
-const PROPERTY_TYPES = ['RESIDENTIAL', 'COMMERCIAL', 'LAND', 'APARTMENT', 'HOUSE', 'OFFICE', 'INDUSTRIAL']
 const MAX_PROPERTY_IMAGES = 20
 
 export interface PropertyInput {
@@ -98,7 +98,7 @@ export const validatePropertyInput = (payload: any) => {
   if (!isNonEmptyString(body.address)) errors.push('Address is required')
   if (!isNonEmptyString(body.city)) errors.push('City is required')
   if (!isNonEmptyString(body.region)) errors.push('Region is required')
-  if (!PROPERTY_TYPES.includes(body.type)) errors.push(`Type must be one of: ${PROPERTY_TYPES.join(', ')}`)
+  if (!isSelectablePropertyType(body.type)) errors.push('Selecciona un tipo de propiedad válido.')
   if (typeof body.price !== 'number' || !Number.isFinite(body.price) || body.price <= 0) {
     errors.push('Price must be greater than 0')
   }

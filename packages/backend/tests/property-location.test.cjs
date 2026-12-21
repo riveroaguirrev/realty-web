@@ -12,7 +12,7 @@ function loadTS(relative) {
   }).outputText
   const module = { exports: {} }
   new Function('require', 'module', 'exports', source)(id =>
-    id === '@shared/types' || id === '../types' || id === './types' ? loadTS('../../shared/src/types/index.ts') : id === '@shared/propertyParking' ? loadTS('../../shared/src/propertyParking.ts') : id === '@shared/propertyStatus' ? loadTS('../../shared/src/propertyStatus.ts') : id === '@shared/validation/auth' ? loadTS('../../shared/src/validation/auth.ts') : require(id), module, module.exports)
+    id === '@shared/types' || id === '../types' || id === './types' ? loadTS('../../shared/src/types/index.ts') : id === '@shared/propertyTypes' ? loadTS('../../shared/src/propertyTypes.ts') : id === '@shared/propertyParking' ? loadTS('../../shared/src/propertyParking.ts') : id === '@shared/propertyStatus' ? loadTS('../../shared/src/propertyStatus.ts') : id === '@shared/validation/auth' ? loadTS('../../shared/src/validation/auth.ts') : require(id), module, module.exports)
   return module.exports
 }
 const { validatePropertyInput } = loadTS('../src/utils/validators.ts')
@@ -67,4 +67,11 @@ test('property input preserves explicit zero and null and rejects invalid parkin
   assert.equal(validatePropertyInput(valid).data.parking, undefined)
   for (const parking of [null, 0, 2]) assert.equal(validatePropertyInput({ ...valid, parking }).data.parking, parking)
   for (const parking of [-1, 1.5, 2147483648, '2']) assert.equal(validatePropertyInput({ ...valid, parking }).isValid, false)
+})
+
+test('property publishing accepts existing commercial and industrial codes and retires the residential option', () => {
+  for (const type of ['COMMERCIAL', 'INDUSTRIAL']) {
+    assert.equal(validatePropertyInput({ ...valid, type }).data.type, type)
+  }
+  assert.equal(validatePropertyInput({ ...valid, type: 'RESIDENTIAL' }).isValid, false)
 })
