@@ -354,6 +354,11 @@ export class PropertyService {
           bedrooms: data.bedrooms ?? null,
           bathrooms: data.bathrooms ?? null,
           parking: data.parking,
+          hasGarden: data.hasGarden,
+          hasPool: data.hasPool,
+          hasBarbecue: data.hasBarbecue,
+          hasGym: data.hasGym,
+          hasCommunityRoom: data.hasCommunityRoom,
           areaSquareMeters: data.areaSquareMeters ?? null,
           images: data.images,
           ...((data.status || data.operation !== existing.operation) && {

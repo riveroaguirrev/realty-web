@@ -75,3 +75,22 @@ test('property publishing accepts existing commercial and industrial codes and r
   }
   assert.equal(validatePropertyInput({ ...valid, type: 'RESIDENTIAL' }).isValid, false)
 })
+
+test('property amenities distinguish yes, no and unspecified values', () => {
+  const fields = ['hasGarden', 'hasPool', 'hasBarbecue', 'hasGym', 'hasCommunityRoom']
+  const omitted = validatePropertyInput(valid)
+
+  for (const field of fields) {
+    assert.equal(omitted.data[field], undefined)
+
+    for (const value of [true, false, null]) {
+      const result = validatePropertyInput({ ...valid, [field]: value })
+      assert.equal(result.isValid, true)
+      assert.equal(result.data[field], value)
+    }
+
+    for (const value of ['false', 0, {}]) {
+      assert.equal(validatePropertyInput({ ...valid, [field]: value }).isValid, false)
+    }
+  }
+})

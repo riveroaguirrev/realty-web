@@ -34,6 +34,11 @@ export interface PropertyInput {
   bedrooms?: number
   bathrooms?: number
   parking?: number | null
+  hasGarden?: boolean | null
+  hasPool?: boolean | null
+  hasBarbecue?: boolean | null
+  hasGym?: boolean | null
+  hasCommunityRoom?: boolean | null
   areaSquareMeters?: number
   images: string[]
   status?: PropertyStatus
@@ -106,6 +111,17 @@ export const validatePropertyInput = (payload: any) => {
   const bedrooms = validateOptionalCount(body.bedrooms, 'Bedrooms', errors)
   const bathrooms = validateOptionalCount(body.bathrooms, 'Bathrooms', errors)
 
+  const { hasGarden, hasPool, hasBarbecue, hasGym, hasCommunityRoom } = body
+  for (const [value, label] of [
+    [hasGarden, 'jardín'],
+    [hasPool, 'piscina'],
+    [hasBarbecue, 'parrillero'],
+    [hasGym, 'gimnasio'],
+    [hasCommunityRoom, 'salón de copropietarios'],
+  ]) {
+    if (value != null && typeof value !== 'boolean') errors.push(`Selecciona una opción válida para ${label}.`)
+  }
+
   const parking: unknown = body.parking
   if (parking != null && !isParkingCount(parking)) errors.push('Ingresa una cantidad válida de parqueos.')
 
@@ -145,6 +161,11 @@ export const validatePropertyInput = (payload: any) => {
     bedrooms,
     bathrooms,
     parking: isParkingCount(parking) ? parking : parking === null ? null : undefined,
+    hasGarden,
+    hasPool,
+    hasBarbecue,
+    hasGym,
+    hasCommunityRoom,
     areaSquareMeters,
     images,
     status: body.status,

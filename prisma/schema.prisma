@@ -253,8 +253,11 @@ model Property {
 
   // Amenities & Features
   hasGarage             Boolean   @default(false)
-  hasGarden             Boolean   @default(false)
-  hasPool               Boolean   @default(false)
+  hasGarden             Boolean?
+  hasPool               Boolean?
+  hasBarbecue           Boolean?
+  hasGym                Boolean?
+  hasCommunityRoom      Boolean?
   features              Json?     // {hasElevator, hasSecurityGate, hasGym, etc}
   amenities             Json?     // {balcony, patio, terrace, etc}
   appliances            String[]  // [stove, refrigerator, washer, etc]
