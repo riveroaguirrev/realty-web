@@ -19,6 +19,7 @@ const links: { to: string; label: string; icon: IconName }[] = [
   { to: '/search', label: 'Explorar propiedades', icon: 'search' },
   { to: '/map', label: 'Mapa', icon: 'map' },
   { to: '/properties', label: 'Mis propiedades', icon: 'home' },
+  { to: '/visits', label: 'Agenda de visitas', icon: 'calendar' },
   { to: '/requirements', label: 'Requerimientos', icon: 'search' },
   { to: '/favorites', label: 'Favoritos', icon: 'heart' },
   { to: '/messages', label: 'Mensajes', icon: 'message' },
@@ -111,7 +112,7 @@ export const AppShell = () => {
         <button className="navigation-close icon-button" aria-label="Cerrar menú" onClick={closeMenu}><Icon name="close" /></button></div>
         <span className="workspace-label">TU ESPACIO INMOBILIARIO</span>
         <nav id="workspace-navigation" aria-label="Navegación principal" className="sidebar-nav">
-          {links.filter(({ to }) => isAdvisor || (!to.startsWith('/organization') && to !== '/properties' && to !== '/requirements')).map(({ to, label, icon }) => <NavLink key={to} to={to} title={label} aria-label={to === '/messages' && unread > 0 ? `${label}: ${unread} sin leer` : label} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><Icon name={icon} /><span className="nav-label">{label}</span>{to === '/messages' && unread > 0 && <span className="nav-count" aria-label={`${unread} mensajes sin leer`}>{unread}</span>}</NavLink>)}
+          {links.filter(({ to }) => isAdvisor || (!to.startsWith('/organization') && to !== '/properties' && to !== '/visits' && to !== '/requirements')).map(({ to, label, icon }) => <NavLink key={to} to={to} title={label} aria-label={to === '/messages' && unread > 0 ? `${label}: ${unread} sin leer` : label} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><Icon name={icon} /><span className="nav-label">{label}</span>{to === '/messages' && unread > 0 && <span className="nav-count" aria-label={`${unread} mensajes sin leer`}>{unread}</span>}</NavLink>)}
           {isAdvisor && <div className="sidebar-tip"><span className="eyebrow">CRECE EN EQUIPO</span><strong>Más conexiones.<br />Más oportunidades.</strong><p>Conecta con tu inmobiliaria y trabaja junto a otros asesores.</p><Link to="/organization/dashboard">Ver mi equipo <Icon name="arrow" /></Link></div>}
           <div className="sidebar-account">
             {user?.permissions?.includes(Permission.PLATFORM_ADMIN) && <NavLink to="/superadmin" title="Superadmin" className="nav-item"><Icon name="building" /><span className="nav-label">Superadmin</span></NavLink>}

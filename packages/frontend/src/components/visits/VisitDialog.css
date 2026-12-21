@@ -1,0 +1,44 @@
+.visit-dialog {
+  width: min(510px, calc(100vw - 28px));
+  max-height: calc(100dvh - 28px);
+  margin: auto;
+  padding: 24px;
+  border: 1px solid #dbe5ee;
+  border-radius: 18px;
+  color: #18324b;
+  background: #fff;
+  box-shadow: 0 20px 70px #15283b40;
+}
+.visit-dialog::backdrop { background: #14273a80; }
+.visit-dialog-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+.visit-dialog-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #edf3f8; color: #365b79; }
+.visit-dialog-header h2 { margin: 0; font-size: 22px; }
+.visit-dialog-close { display: grid; place-items: center; width: 40px; height: 40px; margin-left: auto; border-radius: 9px; color: #52677b; }
+.visit-dialog-close:hover { background: #edf3f8; }
+.visit-dialog fieldset { display: grid; gap: 14px; min-width: 0; padding: 0; border: 0; }
+.visit-dialog label { display: block; min-width: 0; color: #18324b; font-size: 14px; font-weight: 650; }
+.visit-dialog label span { color: #52677b; font-size: 13px; font-weight: 400; }
+.visit-dialog :is(input, select, textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px solid #bccbd8;
+  border-radius: 8px;
+  color: #18324b;
+  background: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+}
+.visit-dialog input[readonly] { background: #f3f6f9; }
+.visit-dialog textarea { resize: vertical; }
+.visit-fields-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.visit-dialog .form-error { margin: 12px 0; }
+.visit-dialog .form-error .button { display: flex; margin-top: 8px; }
+.visit-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+@media (max-width: 420px) {
+  .visit-dialog { padding: 16px; }
+}

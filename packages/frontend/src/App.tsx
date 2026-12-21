@@ -9,6 +9,7 @@ import { Register } from '@/pages/auth/Register'
 import { Profile } from '@/pages/auth/Profile'
 import { Dashboard } from '@/pages/Dashboard'
 import { Properties } from '@/pages/Properties'
+import { VisitCalendar } from '@/pages/VisitCalendar'
 import { CreateProperty } from '@/pages/CreateProperty'
 import { EditProperty } from '@/pages/EditProperty'
 import { OrganizationSetup } from '@/pages/OrganizationSetup'
@@ -53,6 +54,7 @@ function App() {
           <Route path="/dashboard" element={<Dashboard />} />
 
           {/* Properties */}
+          <Route path="/visits" element={<ProtectedRoute advisorsOnly><VisitCalendar /></ProtectedRoute>} />
           <Route path="/properties" element={<ProtectedRoute advisorsOnly><Properties /></ProtectedRoute>} />
           <Route path="/properties/create" element={<ProtectedRoute advisorsOnly><CreateProperty /></ProtectedRoute>} />
           <Route path="/properties/:id/edit" element={<ProtectedRoute advisorsOnly><EditProperty /></ProtectedRoute>} />

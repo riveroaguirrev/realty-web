@@ -160,6 +160,8 @@ model Advisor {
   conversationParticipants ConversationParticipant[]
   messagesSent          Message[]
   accountSessions       AccountSession[]
+  createdVisits         PropertyVisit[] @relation("VisitCreator")
+  assignedVisits        PropertyVisit[] @relation("VisitAdvisor")
 
   @@index([organizationId])
   @@index([email])
@@ -318,6 +320,8 @@ model Property {
   reviews               Review[]
   activityLogs          ActivityLog[]
 
+  visits                PropertyVisit[]
+
   @@index([advisorId])
   @@index([organizationId])
   @@index([status])
@@ -326,6 +330,25 @@ model Property {
   @@index([price])
   @@index([createdAt])
   @@index([publishedAt])
+}
+
+model PropertyVisit {
+  id          String   @id @default(cuid())
+  propertyId  String
+  createdById String
+  advisorId   String?
+  startsAt    DateTime @db.Timestamptz(3)
+  visitorName String?  @db.VarChar(100)
+  notes       String?  @db.VarChar(500)
+  createdAt   DateTime @default(now())
+
+  property    Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdBy   Advisor  @relation("VisitCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  advisor     Advisor? @relation("VisitAdvisor", fields: [advisorId], references: [id], onDelete: SetNull)
+
+  @@unique([propertyId, startsAt])
+  @@unique([advisorId, startsAt])
+  @@index([createdById, startsAt])
 }
 
 // The property ID is retained after deletion until Storage cleanup succeeds.

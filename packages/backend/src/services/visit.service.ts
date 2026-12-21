@@ -1,0 +1,116 @@
+import { Prisma } from '@prisma/client'
+import { z } from 'zod'
+import { prisma } from '@/lib/prisma'
+import { ApiError } from '@/utils/errors'
+import { visitInstant } from '@shared/types/visits'
+
+const visitInput = z.object({
+  propertyId: z.string().min(1).max(100),
+  advisorId: z.string().min(1).max(100).optional(),
+  date: z.string(),
+  time: z.string(),
+  visitorName: z.string().trim().max(100, 'El nombre admite hasta 100 caracteres.').optional(),
+  notes: z.string().trim().max(500, 'Las notas admiten hasta 500 caracteres.').optional(),
+})
+
+const propertySelect = { id: true, title: true, city: true } as const
+const advisorSelect = { id: true, firstName: true, lastName: true } as const
+const visitSelect = {
+  id: true,
+  startsAt: true,
+  createdById: true,
+  property: { select: propertySelect },
+  advisor: { select: advisorSelect },
+  visitorName: true,
+  notes: true,
+} satisfies Prisma.PropertyVisitSelect
+
+function eligibleAdvisors(id: string, organizationId: string | null): Prisma.AdvisorWhereInput {
+  return {
+    status: 'ACTIVE',
+    userRole: 'ADVISOR',
+    OR: organizationId ? [{ id }, { organizationId }] : [{ id }],
+  }
+}
+
+export async function getVisitOptions(user: { id: string; organizationId: string | null }) {
+  const [properties, advisors] = await Promise.all([
+    prisma.property.findMany({
+      where: { advisorId: user.id }, select: propertySelect, orderBy: [{ title: 'asc' }, { id: 'asc' }],
+    }),
+    prisma.advisor.findMany({
+      where: eligibleAdvisors(user.id, user.organizationId), select: advisorSelect,
+      orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }, { id: 'asc' }],
+    }),
+  ])
+  return { properties, advisors }
+}
+
+export async function listVisits(user: { id: string; organizationId: string | null }, month: string | null) {
+  const start = month && visitInstant(`${month}-01`, '00:00')
+  if (!start) throw new ApiError(400, 'INVALID_MONTH', 'Selecciona un mes válido.')
+  const end = new Date(start)
+  end.setUTCMonth(end.getUTCMonth() + 1)
+
+  const visibleVisits: Prisma.PropertyVisitWhereInput[] = [{ createdById: user.id }]
+  if (user.organizationId) {
+    visibleVisits.push({
+      advisorId: user.id,
+      createdBy: { organizationId: user.organizationId },
+      property: { OR: [{ visibility: 'PUBLIC' }, { organizationId: user.organizationId }] },
+    })
+  }
+
+  return prisma.propertyVisit.findMany({
+    where: { startsAt: { gte: start, lt: end }, OR: visibleVisits },
+    select: visitSelect,
+    orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+  })
+}
+
+export async function createVisit(user: { id: string; organizationId: string | null }, input: unknown) {
+  const { propertyId, advisorId, date, time, visitorName, notes } = visitInput.parse(input)
+  const startsAt = visitInstant(date, time)
+  if (!startsAt || startsAt.getTime() <= Date.now()) {
+    throw new ApiError(400, 'INVALID_VISIT_TIME', 'Elige una fecha y hora futuras.')
+  }
+
+  try {
+    return await prisma.$transaction(async tx => {
+      const property = await tx.property.findFirst({
+        where: { id: propertyId, advisorId: user.id },
+        select: { visibility: true, organizationId: true },
+      })
+      if (!property) throw new ApiError(404, 'VISIT_PROPERTY_NOT_FOUND', 'Elige una de tus propiedades.')
+
+      if (advisorId) {
+        if (advisorId !== user.id && property.visibility === 'ORGANIZATION' && property.organizationId !== user.organizationId) {
+          throw new ApiError(403, 'VISIT_PROPERTY_PRIVATE', 'Esta propiedad solo se puede compartir con su inmobiliaria.')
+        }
+        const advisor = await tx.advisor.findFirst({
+          where: { id: advisorId, ...eligibleAdvisors(user.id, user.organizationId) }, select: { id: true },
+        })
+        if (!advisor) throw new ApiError(400, 'VISIT_ADVISOR_UNAVAILABLE', 'Elige un asesor activo de tu equipo.')
+      }
+
+      return tx.propertyVisit.create({
+        data: { propertyId, advisorId, startsAt, createdById: user.id, visitorName: visitorName || null, notes: notes || null },
+        select: visitSelect,
+      })
+    })
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      const fields = error.meta?.target
+      const advisorConflict = Array.isArray(fields) && fields.includes('advisorId')
+      throw new ApiError(409, 'VISIT_TIME_TAKEN', advisorConflict
+        ? 'El asesor ya tiene una visita a esa hora.'
+        : 'Ya hay una visita para esta propiedad a esa hora.')
+    }
+    throw error
+  }
+}
+
+export async function cancelVisit(userId: string, id: string) {
+  const result = await prisma.propertyVisit.deleteMany({ where: { id, createdById: userId, startsAt: { gt: new Date() } } })
+  if (!result.count) throw new ApiError(404, 'VISIT_NOT_FOUND', 'La visita ya pasó o no está disponible para cancelar.')
+}

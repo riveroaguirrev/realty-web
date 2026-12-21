@@ -1,0 +1,47 @@
+.visit-calendar-page { color: #18324b; }
+.visit-page-heading, .visit-page-heading > div { display: flex; align-items: center; gap: 12px; }
+.visit-page-heading { justify-content: space-between; flex-wrap: wrap; margin: 12px 0 22px; }
+.visit-page-heading h1 { margin: 0; font-size: clamp(25px, 3vw, 34px); letter-spacing: -.04em; }
+.visit-heading-icon { display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid #d8e2eb; border-radius: 13px; background: #edf2f7; color: #365b79; }
+.visit-calendar-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 310px); gap: 20px; align-items: start; }
+.visit-month, .visit-day-agenda { min-width: 0; border: 1px solid #dce4ec; border-radius: 16px; background: #fff; overflow: hidden; }
+.visit-month-header, .visit-day-agenda > header { padding: 16px; border-bottom: 1px solid #e2eaf1; }
+.visit-month-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.visit-month-header h2, .visit-day-agenda h2 { margin: 0; font-size: 19px; text-transform: capitalize; }
+.visit-month-nav { display: flex; align-items: center; gap: 5px; }
+.visit-month-nav > button { min-height: 40px; }
+.visit-month-nav > button:not(.button) { display: grid; place-items: center; width: 40px; border-radius: 8px; color: #365b79; }
+.visit-month-nav > button:not(.button):hover { background: #edf3f8; }
+.visit-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; background: #e2eaf1; }
+.visit-weekday { padding: 10px 0; background: #f6f8fa; color: #52677b; text-align: center; font-size: 12px; font-weight: 650; }
+.visit-calendar-day, .visit-day-empty { min-height: 68px; background: white; }
+.visit-day-empty { background: #f8fafc; }
+.visit-calendar-day { display: flex; align-items: flex-start; justify-content: space-between; gap: 4px; min-width: 0; padding: 8px; color: #18324b; text-align: left; }
+.visit-calendar-day:hover { background: #f2f6fb; }
+.visit-calendar-day[aria-pressed=true] { background: #e6f0fa; box-shadow: inset 0 0 0 2px #426b91; font-weight: 700; }
+.visit-calendar-day:focus-visible { outline-offset: -3px; }
+.visit-calendar-day[aria-current=date] > span:first-child { text-decoration: underline; text-underline-offset: 3px; font-weight: 700; }
+.visit-day-count { display: grid; place-items: center; min-width: 19px; min-height: 19px; padding: 0 3px; border-radius: 8px; background: #365b79; color: white; font-size: 11px; font-weight: 700; }
+.visit-day-agenda > header > span { display: block; margin-top: 4px; color: #52677b; font-size: 13px; }
+.visit-day-agenda > p, .visit-day-agenda > .form-error { margin: 16px; }
+.visit-day-agenda > .form-error .button { display: flex; margin-top: 8px; }
+.visit-empty { color: #52677b; }
+.visit-event { margin: 12px; padding: 13px; border: 1px solid #e2eaf1; border-left: 3px solid #426b91; border-radius: 9px; background: #f8fbfd; overflow-wrap: anywhere; }
+.visit-event time { color: #365b79; font-size: 13px; font-weight: 700; }
+.visit-event h3 { margin: 4px 0 8px; font-size: 16px; }
+.visit-event h3 a:hover { text-decoration: underline; }
+.visit-event p { display: flex; align-items: center; gap: 7px; margin: 6px 0 0; color: #52677b; font-size: 13px; }
+.visit-event p svg { flex-shrink: 0; }
+.visit-event .visit-event-notes { display: block; white-space: pre-wrap; }
+.visit-cancel { min-height: 38px; padding: 5px 0; color: #953728; font-size: 13px; font-weight: 650; }
+.visit-cancel:hover { text-decoration: underline; }
+.visit-cancel-confirm { margin-top: 8px; }
+.visit-cancel-confirm .button { margin: 6px 10px 0 0; min-height: 36px; }
+.visit-feedback { display: flex; align-items: center; gap: 8px; padding: 12px 15px; margin: 0 0 16px; border-radius: 9px; background: #edf5ea; color: #31573c; }
+@media (max-width: 1100px) {
+  .visit-calendar-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .visit-calendar-day { flex-direction: column; align-items: center; justify-content: flex-start; padding: 5px 1px; }
+  .visit-calendar-day, .visit-day-empty { min-height: 52px; }
+}

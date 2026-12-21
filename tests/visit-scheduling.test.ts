@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { Prisma } from '@prisma/client'
+import { prisma } from '@/lib/prisma'
+import { createVisit, listVisits } from '@/services/visit.service'
+import { visitDayKey, visitInstant } from '@shared/types/visits'
+
+const user = { id: 'owner', organizationId: 'office' }
+const future = visitDayKey(new Date(Date.now() + 2 * 86400_000))
+const input = { propertyId: 'house', date: future, time: '17:00' }
+
+test('scheduling uses Bolivia time across midnight and rejects impossible dates', () => {
+  const instant = visitInstant('2028-02-29', '23:30')
+  assert.equal(instant?.toISOString(), '2028-03-01T03:30:00.000Z')
+  assert.equal(visitDayKey(instant!), '2028-02-29')
+  assert.equal(visitInstant('2027-02-29', '09:30'), null)
+  assert.equal(visitInstant('2028-02-29', '24:00'), null)
+})
+
+test('the calendar queries the Bolivian month and scopes assigned visits to the current office', async context => {
+  const delegate = prisma.propertyVisit
+  const findMany = context.mock.fn(async (_query: Prisma.PropertyVisitFindManyArgs) => [])
+  Object.defineProperty(prisma, 'propertyVisit', { value: { findMany }, configurable: true })
+  context.after(() => Object.defineProperty(prisma, 'propertyVisit', { value: delegate, configurable: true }))
+  await listVisits(user, '2026-12')
+  const where = findMany.mock.calls[0].arguments[0].where!
+  assert.ok(Array.isArray(where.OR))
+  assert.deepEqual(where.startsAt, {
+    gte: new Date('2026-12-01T04:00:00Z'),
+    lt: new Date('2027-01-01T04:00:00Z'),
+  })
+  assert.deepEqual(where.OR[0], { createdById: 'owner' })
+  assert.equal(where.OR[1].advisorId, 'owner')
+  assert.equal(where.OR[1].createdBy.organizationId, 'office')
+  await assert.rejects(listVisits(user, '2026-13'), { statusCode: 400 })
+})
+
+test('creating a visit accepts an empty advisor and enforces property ownership and advisor membership', async context => {
+  const tx = {
+    property: { findFirst: context.mock.fn(async () => ({ visibility: 'PUBLIC', organizationId: null })) },
+    advisor: { findFirst: context.mock.fn(async () => null) },
+    propertyVisit: { create: context.mock.fn(async () => ({ id: 'visit' })) },
+  }
+  context.mock.method(prisma, '$transaction', async work => work(tx))
+  await createVisit(user, input)
+  assert.deepEqual(tx.property.findFirst.mock.calls[0].arguments[0].where, { id: 'house', advisorId: 'owner' })
+  assert.equal(tx.propertyVisit.create.mock.calls[0].arguments[0].data.advisorId, undefined)
+  assert.equal(tx.advisor.findFirst.mock.callCount(), 0)
+
+  await assert.rejects(createVisit(user, { ...input, advisorId: 'external' }), { code: 'VISIT_ADVISOR_UNAVAILABLE' })
+  assert.deepEqual(tx.advisor.findFirst.mock.calls[0].arguments[0].where.OR, [{ id: 'owner' }, { organizationId: 'office' }])
+  assert.equal(tx.propertyVisit.create.mock.callCount(), 1)
+
+  tx.property.findFirst.mock.mockImplementation(async () => null)
+  await assert.rejects(createVisit(user, input), { code: 'VISIT_PROPERTY_NOT_FOUND' })
+})
+
+test('a database scheduling collision results in a conflict response', async context => {
+  context.mock.method(prisma, '$transaction', async () => {
+    throw new Prisma.PrismaClientKnownRequestError('Unique constraint', {
+      code: 'P2002', clientVersion: 'test', meta: { target: ['advisorId', 'startsAt'] },
+    })
+  })
+  await assert.rejects(createVisit(user, input), {
+    statusCode: 409,
+    message: 'El asesor ya tiene una visita a esa hora.',
+  })
+})
