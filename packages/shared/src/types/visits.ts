@@ -31,6 +31,8 @@ export interface PropertyVisit {
   notes: string | null
 }
 
+export type VisitPeriod = 'upcoming' | 'past'
+
 export interface VisitOptions {
   properties: VisitProperty[]
   advisors: VisitAdvisor[]

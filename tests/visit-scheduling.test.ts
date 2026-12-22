@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
-import { createVisit, listVisits } from '@/services/visit.service'
+import { createVisit, listPropertyVisits, listVisits } from '@/services/visit.service'
 import { visitDayKey, visitInstant } from '@shared/types/visits'
 
 const user = { id: 'owner', organizationId: 'office' }
@@ -82,4 +82,27 @@ test('a typed visiting advisor name is trimmed and saved without linking an advi
     name: 'ZodError',
   })
   assert.equal(tx.propertyVisit.create.mock.callCount(), 1)
+})
+
+test('property visit history scopes results to the selected property and the advisor’s calendar', async context => {
+  const delegate = prisma.propertyVisit
+  const count = context.mock.fn(async (_query: Prisma.PropertyVisitCountArgs) => 0)
+  const findMany = context.mock.fn(async (_query: Prisma.PropertyVisitFindManyArgs) => [])
+  Object.defineProperty(prisma, 'propertyVisit', { value: { count, findMany }, configurable: true })
+  context.after(() => Object.defineProperty(prisma, 'propertyVisit', { value: delegate, configurable: true }))
+  context.mock.method(prisma, '$transaction', (queries: Promise<unknown>[]) => Promise.all(queries))
+
+  const result = await listPropertyVisits(user, 'house', 'past', { page: 2, pageSize: 6 })
+  const query = findMany.mock.calls[0].arguments[0]
+  assert.deepEqual(result, { total: 0, visits: [] })
+  assert.deepEqual(query.where, count.mock.calls[0].arguments[0].where)
+  assert.equal(query.where?.propertyId, 'house')
+  assert.ok(query.where?.startsAt && typeof query.where.startsAt === 'object' && 'lt' in query.where.startsAt)
+  assert.deepEqual(query.where?.OR, [
+    { createdById: 'owner' },
+    { advisorId: 'owner', createdBy: { organizationId: 'office' }, property: { OR: [{ visibility: 'PUBLIC' }, { organizationId: 'office' }] } },
+  ])
+  assert.deepEqual(query.orderBy, [{ startsAt: 'desc' }, { id: 'asc' }])
+  assert.equal(query.skip, 6)
+  assert.equal(query.take, 6)
 })

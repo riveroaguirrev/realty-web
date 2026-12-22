@@ -2,7 +2,7 @@ import { Prisma } from '@prisma/client'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { ApiError } from '@/utils/errors'
-import { visitInstant } from '@shared/types/visits'
+import { visitInstant, type VisitPeriod } from '@shared/types/visits'
 
 const visitInput = z.object({
   propertyId: z.string().min(1).max(100),
@@ -51,12 +51,9 @@ export async function getVisitOptions(user: { id: string; organizationId: string
   return { properties, advisors }
 }
 
-export async function listVisits(user: { id: string; organizationId: string | null }, month: string | null) {
-  const start = month && visitInstant(`${month}-01`, '00:00')
-  if (!start) throw new ApiError(400, 'INVALID_MONTH', 'Selecciona un mes válido.')
-  const end = new Date(start)
-  end.setUTCMonth(end.getUTCMonth() + 1)
+type VisitViewer = { id: string; organizationId: string | null }
 
+function visibleVisitScopes(user: VisitViewer) {
   const visibleVisits: Prisma.PropertyVisitWhereInput[] = [{ createdById: user.id }]
   if (user.organizationId) {
     visibleVisits.push({
@@ -66,11 +63,43 @@ export async function listVisits(user: { id: string; organizationId: string | nu
     })
   }
 
+  return visibleVisits
+}
+
+export async function listVisits(user: VisitViewer, month: string | null) {
+  const start = month && visitInstant(`${month}-01`, '00:00')
+  if (!start) throw new ApiError(400, 'INVALID_MONTH', 'Selecciona un mes válido.')
+  const end = new Date(start)
+  end.setUTCMonth(end.getUTCMonth() + 1)
   return prisma.propertyVisit.findMany({
-    where: { startsAt: { gte: start, lt: end }, OR: visibleVisits },
+    where: { startsAt: { gte: start, lt: end }, OR: visibleVisitScopes(user) },
     select: visitSelect,
     orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
   })
+}
+
+export async function listPropertyVisits(
+  user: VisitViewer,
+  propertyId: string,
+  period: VisitPeriod,
+  pagination: { page: number; pageSize: number },
+) {
+  const now = new Date()
+  const where: Prisma.PropertyVisitWhereInput = {
+    propertyId,
+    OR: visibleVisitScopes(user),
+    startsAt: period === 'past' ? { lt: now } : { gte: now },
+  }
+  const { page, pageSize } = pagination
+  const [total, visits] = await prisma.$transaction([
+    prisma.propertyVisit.count({ where }),
+    prisma.propertyVisit.findMany({
+      where, select: visitSelect,
+      orderBy: [{ startsAt: period === 'past' ? 'desc' : 'asc' }, { id: 'asc' }],
+      skip: (page - 1) * pageSize, take: pageSize,
+    }),
+  ], { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead })
+  return { visits, total }
 }
 
 export async function createVisit(user: { id: string; organizationId: string | null }, input: unknown) {

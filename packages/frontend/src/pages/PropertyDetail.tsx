@@ -18,6 +18,7 @@ import { WhatsAppContact } from '@/components/ui/WhatsAppContact'
 import { PROPERTY_OPERATIONS, propertyOperation } from '@/utils/propertyOperations'
 import { authSessionIdentity } from '@/utils/sessionIdentity'
 import { PropertyShare } from '@/components/property/PropertyShare'
+import { PropertyVisits } from '@/components/visits/PropertyVisits'
 
 export const PropertyDetail = () => {
   const { id } = useParams<{ id: string }>()
@@ -99,6 +100,8 @@ function PropertyDetailView({ id, accessToken, user, session }: { id: string; ac
                   <PropertyGallery images={property.images} title={property.title} />
                 </> : <div className="property-placeholder rounded-xl" style={{ minHeight: 230 }}><Icon name="home" width="42" height="42" /><span>Esta propiedad aún no tiene fotografías</span></div>}
               </div>
+
+              {user?.role === 'ADVISOR' && <PropertyVisits propertyId={property.id} token={accessToken} />}
 
               {/* Details */}
               <div className="bg-white rounded-xl shadow-lg p-8 mb-6 pd-information">
