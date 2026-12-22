@@ -1,4 +1,4 @@
-import { useEffect, useRef, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { PropertyVisit, VisitInput } from '@shared/types/visits'
@@ -7,6 +7,8 @@ import { Icon } from '@/components/ui/Icon'
 import { visitsAPI, visitsKey } from '@/services/visits'
 import { getErrorMessage } from '@/utils/errorMessage'
 import './VisitDialog.css'
+
+const MANUAL_ADVISOR = 'manual-advisor-name'
 
 interface VisitDialogProps {
   token: string
@@ -18,6 +20,7 @@ interface VisitDialogProps {
 
 export function VisitDialog({ token, property, date, onClose, onSaved }: VisitDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const [advisorChoice, setAdvisorChoice] = useState('')
   const queryClient = useQueryClient()
   const today = visitDayKey(new Date())
   const options = useQuery({
@@ -46,7 +49,8 @@ export function VisitDialog({ token, property, date, onClose, onSaved }: VisitDi
       propertyId: property?.id ?? String(fields.get('propertyId')),
       date: String(fields.get('date')),
       time: String(fields.get('time')),
-      advisorId: String(fields.get('advisorId') ?? '') || undefined,
+      advisorId: advisorChoice && advisorChoice !== MANUAL_ADVISOR ? advisorChoice : undefined,
+      visitingAdvisorName: advisorChoice === MANUAL_ADVISOR ? String(fields.get('visitingAdvisorName') ?? '').trim() : undefined,
       visitorName: String(fields.get('visitorName') ?? ''),
       notes: String(fields.get('notes') ?? ''),
     })
@@ -83,12 +87,18 @@ export function VisitDialog({ token, property, date, onClose, onSaved }: VisitDi
             <label>Fecha<input name="date" type="date" defaultValue={date && date >= today ? date : today} min={today} required /></label>
             <label>Hora de Bolivia<input name="time" type="time" required /></label>
           </div>
-          <label>Asesor <span>(opcional)</span>
-            <select name="advisorId" defaultValue="">
-              <option value="">Sin asignar</option>
-              {options.data?.advisors.map(advisor => <option key={advisor.id} value={advisor.id}>{advisor.firstName} {advisor.lastName}</option>)}
+          <label>Asesor visitante <span>(opcional)</span>
+            <select name="advisorChoice" value={advisorChoice} onChange={event => setAdvisorChoice(event.target.value)}>
+              <option value="">Sin asesor visitante</option>
+              {!!options.data?.advisors.length && <optgroup label="Asesores de tu organización">
+                {options.data.advisors.map(advisor => <option key={advisor.id} value={advisor.id}>{advisor.firstName} {advisor.lastName}</option>)}
+              </optgroup>}
+              <option value={MANUAL_ADVISOR}>Escribir un nombre…</option>
             </select>
           </label>
+          {advisorChoice === MANUAL_ADVISOR && <label>Nombre del asesor visitante
+            <input name="visitingAdvisorName" type="text" maxLength={100} required />
+          </label>}
           <label>Nombre del visitante <span>(opcional)</span><input name="visitorName" maxLength={100} /></label>
           <label>Notas <span>(opcional)</span><textarea name="notes" rows={2} maxLength={500} /></label>
         </fieldset>

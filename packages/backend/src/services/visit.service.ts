@@ -7,10 +7,14 @@ import { visitInstant } from '@shared/types/visits'
 const visitInput = z.object({
   propertyId: z.string().min(1).max(100),
   advisorId: z.string().min(1).max(100).optional(),
+  visitingAdvisorName: z.string().trim().max(100, 'El nombre del asesor admite hasta 100 caracteres.').optional(),
   date: z.string(),
   time: z.string(),
   visitorName: z.string().trim().max(100, 'El nombre admite hasta 100 caracteres.').optional(),
   notes: z.string().trim().max(500, 'Las notas admiten hasta 500 caracteres.').optional(),
+}).refine(input => !input.advisorId || !input.visitingAdvisorName, {
+  path: ['visitingAdvisorName'],
+  message: 'Selecciona un asesor de tu organización o escribe un nombre.',
 })
 
 const propertySelect = { id: true, title: true, city: true } as const
@@ -21,15 +25,16 @@ const visitSelect = {
   createdById: true,
   property: { select: propertySelect },
   advisor: { select: advisorSelect },
+  visitingAdvisorName: true,
   visitorName: true,
   notes: true,
 } satisfies Prisma.PropertyVisitSelect
 
-function eligibleAdvisors(id: string, organizationId: string | null): Prisma.AdvisorWhereInput {
+function eligibleAdvisors(organizationId: string): Prisma.AdvisorWhereInput {
   return {
     status: 'ACTIVE',
     userRole: 'ADVISOR',
-    OR: organizationId ? [{ id }, { organizationId }] : [{ id }],
+    organizationId,
   }
 }
 
@@ -38,10 +43,10 @@ export async function getVisitOptions(user: { id: string; organizationId: string
     prisma.property.findMany({
       where: { advisorId: user.id }, select: propertySelect, orderBy: [{ title: 'asc' }, { id: 'asc' }],
     }),
-    prisma.advisor.findMany({
-      where: eligibleAdvisors(user.id, user.organizationId), select: advisorSelect,
+    user.organizationId ? prisma.advisor.findMany({
+      where: eligibleAdvisors(user.organizationId), select: advisorSelect,
       orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }, { id: 'asc' }],
-    }),
+    }) : Promise.resolve([]),
   ])
   return { properties, advisors }
 }
@@ -69,7 +74,7 @@ export async function listVisits(user: { id: string; organizationId: string | nu
 }
 
 export async function createVisit(user: { id: string; organizationId: string | null }, input: unknown) {
-  const { propertyId, advisorId, date, time, visitorName, notes } = visitInput.parse(input)
+  const { propertyId, advisorId, visitingAdvisorName, date, time, visitorName, notes } = visitInput.parse(input)
   const startsAt = visitInstant(date, time)
   if (!startsAt || startsAt.getTime() <= Date.now()) {
     throw new ApiError(400, 'INVALID_VISIT_TIME', 'Elige una fecha y hora futuras.')
@@ -84,17 +89,23 @@ export async function createVisit(user: { id: string; organizationId: string | n
       if (!property) throw new ApiError(404, 'VISIT_PROPERTY_NOT_FOUND', 'Elige una de tus propiedades.')
 
       if (advisorId) {
+        if (!user.organizationId) throw new ApiError(400, 'VISIT_ADVISOR_UNAVAILABLE', 'Elige un asesor activo de tu equipo.')
         if (advisorId !== user.id && property.visibility === 'ORGANIZATION' && property.organizationId !== user.organizationId) {
           throw new ApiError(403, 'VISIT_PROPERTY_PRIVATE', 'Esta propiedad solo se puede compartir con su inmobiliaria.')
         }
         const advisor = await tx.advisor.findFirst({
-          where: { id: advisorId, ...eligibleAdvisors(user.id, user.organizationId) }, select: { id: true },
+          where: { id: advisorId, ...eligibleAdvisors(user.organizationId) }, select: { id: true },
         })
         if (!advisor) throw new ApiError(400, 'VISIT_ADVISOR_UNAVAILABLE', 'Elige un asesor activo de tu equipo.')
       }
 
       return tx.propertyVisit.create({
-        data: { propertyId, advisorId, startsAt, createdById: user.id, visitorName: visitorName || null, notes: notes || null },
+        data: {
+          propertyId, advisorId, startsAt, createdById: user.id,
+          visitingAdvisorName: visitingAdvisorName || null,
+          visitorName: visitorName || null,
+          notes: notes || null,
+        },
         select: visitSelect,
       })
     })

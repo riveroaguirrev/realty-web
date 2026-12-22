@@ -1,6 +1,7 @@
 export interface VisitInput {
   propertyId: string
   advisorId?: string
+  visitingAdvisorName?: string
   date: string
   time: string
   visitorName?: string
@@ -25,6 +26,7 @@ export interface PropertyVisit {
   createdById: string
   property: VisitProperty
   advisor: VisitAdvisor | null
+  visitingAdvisorName: string | null
   visitorName: string | null
   notes: string | null
 }

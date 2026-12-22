@@ -48,7 +48,7 @@ test('creating a visit accepts an empty advisor and enforces property ownership 
   assert.equal(tx.advisor.findFirst.mock.callCount(), 0)
 
   await assert.rejects(createVisit(user, { ...input, advisorId: 'external' }), { code: 'VISIT_ADVISOR_UNAVAILABLE' })
-  assert.deepEqual(tx.advisor.findFirst.mock.calls[0].arguments[0].where.OR, [{ id: 'owner' }, { organizationId: 'office' }])
+  assert.deepEqual(tx.advisor.findFirst.mock.calls[0].arguments[0].where, { id: 'external', status: 'ACTIVE', userRole: 'ADVISOR', organizationId: 'office' })
   assert.equal(tx.propertyVisit.create.mock.callCount(), 1)
 
   tx.property.findFirst.mock.mockImplementation(async () => null)
@@ -65,4 +65,21 @@ test('a database scheduling collision results in a conflict response', async con
     statusCode: 409,
     message: 'El asesor ya tiene una visita a esa hora.',
   })
+})
+
+test('a typed visiting advisor name is trimmed and saved without linking an advisor account', async context => {
+  const tx = {
+    property: { findFirst: async () => ({ visibility: 'PUBLIC', organizationId: null }) },
+    propertyVisit: { create: context.mock.fn(async (_query: Prisma.PropertyVisitCreateArgs) => ({ id: 'visit' })) },
+  }
+  context.mock.method(prisma, '$transaction', async work => work(tx))
+  await createVisit(user, { ...input, visitingAdvisorName: '  Ana Pérez  ' })
+  const data = tx.propertyVisit.create.mock.calls[0].arguments[0].data
+  assert.equal(data.visitingAdvisorName, 'Ana Pérez')
+  assert.equal('advisorId' in data ? data.advisorId : undefined, undefined)
+
+  await assert.rejects(createVisit(user, { ...input, advisorId: 'advisor', visitingAdvisorName: 'Ana Pérez' }), {
+    name: 'ZodError',
+  })
+  assert.equal(tx.propertyVisit.create.mock.callCount(), 1)
 })

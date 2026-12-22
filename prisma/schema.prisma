@@ -339,6 +339,7 @@ model PropertyVisit {
   advisorId   String?
   startsAt    DateTime @db.Timestamptz(3)
   visitorName String?  @db.VarChar(100)
+  visitingAdvisorName String? @db.VarChar(100)
   notes       String?  @db.VarChar(500)
   createdAt   DateTime @default(now())
 

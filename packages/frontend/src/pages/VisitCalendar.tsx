@@ -123,7 +123,7 @@ export function VisitCalendar() {
           <article className="visit-event" key={visit.id}>
             <time dateTime={visit.startsAt}>{visitTime.format(new Date(visit.startsAt))}</time>
             <h3><Link to={`/properties/${visit.property.id}`}>{visit.property.title}</Link></h3>
-            <p><Icon name="team" width="16" height="16" />{visit.advisor ? `${visit.advisor.firstName} ${visit.advisor.lastName}` : 'Sin asesor asignado'}</p>
+            <p><Icon name="team" width="16" height="16" />{visit.advisor ? `${visit.advisor.firstName} ${visit.advisor.lastName}` : visit.visitingAdvisorName || 'Sin asesor visitante'}</p>
             {visit.visitorName && <p><Icon name="user" width="16" height="16" />{visit.visitorName}</p>}
             {visit.notes && <p className="visit-event-notes">{visit.notes}</p>}
             {visit.createdById === user?.id && new Date(visit.startsAt).getTime() > Date.now() &&
