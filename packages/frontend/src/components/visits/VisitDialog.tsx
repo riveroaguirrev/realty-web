@@ -93,7 +93,7 @@ export function VisitDialog({ token, property, date, onClose, onSaved }: VisitDi
               {!!options.data?.advisors.length && <optgroup label="Asesores de tu organización">
                 {options.data.advisors.map(advisor => <option key={advisor.id} value={advisor.id}>{advisor.firstName} {advisor.lastName}</option>)}
               </optgroup>}
-              <option value={MANUAL_ADVISOR}>Escribir un nombre…</option>
+              <option value={MANUAL_ADVISOR}>Otro</option>
             </select>
           </label>
           {advisorChoice === MANUAL_ADVISOR && <label>Nombre del asesor visitante
