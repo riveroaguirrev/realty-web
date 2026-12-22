@@ -1,9 +1,10 @@
+import { isSelectablePropertyType } from '@shared/propertyTypes'
 import { isParkingCount } from '@shared/propertyParking'
 
 export const PROPERTY_STEPS = ['Información', 'Ubicación', 'Fotografías', 'Revisión'] as const
 
 interface PropertyDraft {
-  title: string; price: number; commissionPercentage: number
+  title: string; type: string; price: number; commissionPercentage: number
   address: string; city: string; region: string
   latitude: number | null; longitude: number | null
   bedrooms: number; bathrooms: number; areaSquareMeters: number; parking?: number | null
@@ -14,6 +15,7 @@ export interface PropertyStepError { message: string; field?: string }
 export function validatePropertyStep(step: number, data: PropertyDraft, imageCount: number): PropertyStepError | null {
   if (step === 0) {
     if (!data.title.trim()) return { message: 'Escribe un título para la publicación.', field: 'property-title' }
+    if (!isSelectablePropertyType(data.type)) return { message: 'Selecciona un tipo de propiedad.', field: 'property-type' }
     if (!Number.isFinite(data.price) || data.price <= 0) return { message: 'El precio debe ser mayor que cero.', field: 'property-price' }
     if (!Number.isFinite(data.commissionPercentage) || data.commissionPercentage < 0 || data.commissionPercentage > 100) return { message: 'La comisión debe estar entre 0 y 100%.' }
   }

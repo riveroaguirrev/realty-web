@@ -4,11 +4,12 @@ import { Icon, type IconName } from '@/components/ui/Icon'
 import { FilterSelect } from '@/components/ui/FilterSelect'
 import { REQUIREMENT_STEPS, validateRequirementStep } from '@/utils/requirementWizard'
 import './RequirementForm.css'
+import { isSelectablePropertyType } from '@shared/propertyTypes'
 import { useAuth } from '@/hooks/useAuth'
 import { RequirementVisibilityControl } from './RequirementVisibilityControl'
 import type { RequirementInput, RequirementRecord } from '@shared/types/requirements'
 import { requirementsAPI, requirementError } from '@/services/requirements'
-import { PROPERTY_TYPES, formatPrice } from '@/utils/propertyPresentation'
+import { PROPERTY_TYPES, PROPERTY_TYPE_OPTIONS, formatPrice } from '@/utils/propertyPresentation'
 const STEP_ICONS: IconName[] = ['home', 'pin', 'filter', 'check']
 const Control = ({ icon, children }: { icon: IconName; children: ReactNode }) => <span className="req-icon-control"><Icon name={icon} />{children}</span>
 interface Props { token: string; initial?: RequirementRecord; onSaved: (id: string) => void }
@@ -23,7 +24,7 @@ export const RequirementForm = ({ token, initial, onSaved }: Props) => {
   const [title, setTitle] = useState(initial?.title || '')
   const [description, setDescription] = useState(initial?.description || '')
   const [operation, setOperation] = useState<RequirementInput['operation']>(initial?.operation || 'RENTAL')
-  const [type, setType] = useState(initial?.propertyType[0] || 'APARTMENT')
+  const [type, setType] = useState<string>(initial ? initial.propertyType.find(isSelectablePropertyType) ?? '' : 'APARTMENT')
   const [city, setCity] = useState(initial?.cities.join(', ') || '')
   const [zones, setZones] = useState(initial?.zones.join(', ') || '')
   const [currency, setCurrency] = useState<RequirementInput['currency']>(initial?.currency || 'BOB')
@@ -96,7 +97,7 @@ export const RequirementForm = ({ token, initial, onSaved }: Props) => {
       <section className="req-form-section"><h2><Icon name="home" />¿Qué busca tu cliente?</h2>
         <label>Título del requerimiento<Control icon="edit"><input id="requirement-title" required minLength={5} maxLength={180} value={title} onChange={e => setTitle(e.target.value)} placeholder="Departamento de 3 habitaciones con garaje" /></Control></label>
         <div className="req-fields"><div className="req-select-field"><label htmlFor="requirement-operation">Operación</label><div className="req-icon-control"><Icon name="home" /><FilterSelect id="requirement-operation" label="Operación" value={operation} disabled={busy} onChange={value => setOperation(value as RequirementInput['operation'])} options={[['RENTAL', 'Alquiler'], ['SALE', 'Compra'], ['ANTICRETIC', 'Anticrético']]} /></div></div>
-        <div className="req-select-field"><label htmlFor="requirement-type">Tipo de inmueble</label><div className="req-icon-control"><Icon name="building" /><FilterSelect id="requirement-type" label="Tipo de inmueble" value={type} disabled={busy} onChange={setType} options={Object.entries(PROPERTY_TYPES).map(([value, label]): [string, string] => [value, value === 'COMMERCIAL' ? 'Local comercial' : label])} /></div></div></div>
+        <div className="req-select-field"><label htmlFor="requirement-type">Tipo de inmueble</label><div className="req-icon-control"><Icon name="building" /><FilterSelect id="requirement-type" label="Tipo de inmueble" value={type} disabled={busy} onChange={setType} options={PROPERTY_TYPE_OPTIONS} /></div></div></div>
         <label>Características y condiciones<Control icon="file"><textarea id="requirement-description" rows={4} maxLength={3000} value={description} onChange={e => setDescription(e.target.value)} placeholder="Por ejemplo: local para restaurante, avenida o calle concurrida. El cliente no tiene mascotas." /></Control></label>
       </section>
     </>}

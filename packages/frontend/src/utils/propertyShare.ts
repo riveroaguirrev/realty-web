@@ -23,14 +23,16 @@ export interface ShareableProperty {
   parking?: number | null
   areaSquareMeters?: number | null
   lotSize?: number | null
-  condition?: string | null
   yearBuilt?: number | null
   yearRenovated?: number | null
   furnished?: string | null
   rentalFurnished?: boolean | null
   hasGarage?: boolean
-  hasGarden?: boolean
-  hasPool?: boolean
+  hasGarden?: boolean | null
+  hasPool?: boolean | null
+  hasBarbecue?: boolean | null
+  hasGym?: boolean | null
+  hasCommunityRoom?: boolean | null
   features?: Record<string, unknown> | null
   amenities?: Record<string, unknown> | null
   appliances?: string[] | null
@@ -64,7 +66,6 @@ const comforts: Record<string, string> = {
   balcony: '🌤️ Balcón', patio: '🌿 Patio', terrace: '🌇 Terraza', groundFloor: '🏠 Planta baja', hasGroundFloor: '🏠 Planta baja',
   hasSauna: '🧖 Sauna', sauna: '🧖 Sauna', hasBarbecue: '🔥 Parrillero', barbecue: '🔥 Parrillero',
 }
-const conditions: Record<string, string> = { NEW: 'Nuevo', EXCELLENT: 'Excelente', GOOD: 'Bueno', FAIR: 'Regular', NEEDS_REPAIR: 'Requiere reparación' }
 const services: Record<string, string> = { electricity: '💡 Electricidad', water: '💧 Agua', internet: '📶 Internet', gas: '🔥 Gas' }
 const number = (value: Amount | undefined) => value == null || value === '' ? null : Number.isFinite(Number(value)) ? Number(value) : null
 const quantity = (value: number) => new Intl.NumberFormat('es-BO', { maximumFractionDigits: 2 }).format(value)
@@ -108,11 +109,13 @@ export function buildPropertyShareMessage(property: ShareableProperty, contact?:
   const amenities = new Set<string>()
   if (p.hasPool === true) amenities.add('🏊 Piscina')
   if (p.hasGarden === true) amenities.add('🌳 Jardín')
+  if (p.hasBarbecue === true) amenities.add(comforts.hasBarbecue)
+  if (p.hasGym === true) amenities.add(comforts.hasGym)
+  if (p.hasCommunityRoom === true) amenities.add('👥 Salón de copropietarios')
   for (const values of [p.features, p.amenities]) {
     if (values) for (const [key, label] of Object.entries(comforts)) if (values[key] === true) amenities.add(label)
   }
   characteristics.push(...amenities)
-  if (p.condition && conditions[p.condition]) characteristics.push(`🏠 Estado del inmueble: ${conditions[p.condition]}`)
   if (p.yearBuilt != null && p.yearBuilt > 0) characteristics.push(`📅 Año de construcción: ${p.yearBuilt}`)
   if (p.yearRenovated != null && p.yearRenovated > 0) characteristics.push(`🔨 Año de remodelación: ${p.yearRenovated}`)
   if (characteristics.length) sections.push(`✨ *CARACTERÍSTICAS*\n${characteristics.join('\n')}`)

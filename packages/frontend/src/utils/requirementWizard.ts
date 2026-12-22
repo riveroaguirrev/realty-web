@@ -1,3 +1,4 @@
+import { isSelectablePropertyType } from '@shared/propertyTypes'
 import type { RequirementInput } from '@shared/types/requirements'
 
 export const REQUIREMENT_STEPS = ['Información', 'Ubicación y precio', 'Características', 'Revisión'] as const
@@ -6,6 +7,9 @@ export interface RequirementStepIssue { message: string; field: string }
 export function validateRequirementStep(step: number, data: RequirementInput, openBudget: boolean): RequirementStepIssue | null {
   if (step === 0) {
     if (data.title.trim().length < 5 || data.title.trim().length > 180) return { message: 'Escribe un título de entre 5 y 180 caracteres.', field: 'requirement-title' }
+    if (!data.propertyType.length || !data.propertyType.every(isSelectablePropertyType)) {
+      return { message: 'Selecciona un tipo de inmueble.', field: 'requirement-type' }
+    }
     if ((data.description?.length ?? 0) > 3000) return { message: 'Las características y condiciones admiten hasta 3000 caracteres.', field: 'requirement-description' }
   }
   if (step === 1) {

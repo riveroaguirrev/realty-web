@@ -1,4 +1,5 @@
 import { emailSchema, passwordSchema, registerSchema, loginSchema } from '@shared/validation/auth'
+import { isSelectablePropertyType } from '@shared/propertyTypes'
 import type { PropertyStatus, PropertyType } from '@prisma/client'
 import { isParkingCount } from '@shared/propertyParking'
 import { isPropertyStatus } from '@shared/propertyStatus'
@@ -12,7 +13,6 @@ const validate = (schema: typeof registerSchema | typeof loginSchema, payload: u
 export const validateSignUp = (payload: unknown) => validate(registerSchema, payload)
 export const validateLogin = (payload: unknown) => validate(loginSchema, payload)
 
-const PROPERTY_TYPES = ['RESIDENTIAL', 'COMMERCIAL', 'LAND', 'APARTMENT', 'HOUSE', 'OFFICE', 'INDUSTRIAL']
 const MAX_PROPERTY_IMAGES = 20
 
 export interface PropertyInput {
@@ -34,6 +34,11 @@ export interface PropertyInput {
   bedrooms?: number
   bathrooms?: number
   parking?: number | null
+  hasGarden?: boolean | null
+  hasPool?: boolean | null
+  hasBarbecue?: boolean | null
+  hasGym?: boolean | null
+  hasCommunityRoom?: boolean | null
   areaSquareMeters?: number
   images: string[]
   status?: PropertyStatus
@@ -98,13 +103,24 @@ export const validatePropertyInput = (payload: any) => {
   if (!isNonEmptyString(body.address)) errors.push('Address is required')
   if (!isNonEmptyString(body.city)) errors.push('City is required')
   if (!isNonEmptyString(body.region)) errors.push('Region is required')
-  if (!PROPERTY_TYPES.includes(body.type)) errors.push(`Type must be one of: ${PROPERTY_TYPES.join(', ')}`)
+  if (!isSelectablePropertyType(body.type)) errors.push('Selecciona un tipo de propiedad válido.')
   if (typeof body.price !== 'number' || !Number.isFinite(body.price) || body.price <= 0) {
     errors.push('Price must be greater than 0')
   }
 
   const bedrooms = validateOptionalCount(body.bedrooms, 'Bedrooms', errors)
   const bathrooms = validateOptionalCount(body.bathrooms, 'Bathrooms', errors)
+
+  const { hasGarden, hasPool, hasBarbecue, hasGym, hasCommunityRoom } = body
+  for (const [value, label] of [
+    [hasGarden, 'jardín'],
+    [hasPool, 'piscina'],
+    [hasBarbecue, 'parrillero'],
+    [hasGym, 'gimnasio'],
+    [hasCommunityRoom, 'salón de copropietarios'],
+  ]) {
+    if (value != null && typeof value !== 'boolean') errors.push(`Selecciona una opción válida para ${label}.`)
+  }
 
   const parking: unknown = body.parking
   if (parking != null && !isParkingCount(parking)) errors.push('Ingresa una cantidad válida de parqueos.')
@@ -145,6 +161,11 @@ export const validatePropertyInput = (payload: any) => {
     bedrooms,
     bathrooms,
     parking: isParkingCount(parking) ? parking : parking === null ? null : undefined,
+    hasGarden,
+    hasPool,
+    hasBarbecue,
+    hasGym,
+    hasCommunityRoom,
     areaSquareMeters,
     images,
     status: body.status,

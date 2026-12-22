@@ -3,16 +3,25 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const ts = require('typescript')
-const compiled = ts.transpileModule(fs.readFileSync(path.resolve(__dirname, '../src/utils/requirementWizard.ts'), 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
-}).outputText
-const loaded = { exports: {} }
-new Function('module', 'exports', compiled)(loaded, loaded.exports)
-const { validateRequirementStep: validate } = loaded.exports
-const valid = { title: 'Departamento para familia', description: '', cities: ['Cochabamba'], zones: [], priceMin: null, priceMax: 4000, bedroomsMin: null, bathroomsMin: null, areaMin: null }
+function load(relativePath, dependencies = {}) {
+  const source = fs.readFileSync(path.resolve(__dirname, relativePath), 'utf8')
+  const compiled = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+  }).outputText
+  const loaded = { exports: {} }
+  new Function('require', 'module', 'exports', compiled)(id => dependencies[id], loaded, loaded.exports)
+  return loaded.exports
+}
+const { validateRequirementStep: validate } = load('../src/utils/requirementWizard.ts', {
+  '@shared/propertyTypes': load('../../shared/src/propertyTypes.ts'),
+})
+const valid = { propertyType: ['APARTMENT'], title: 'Departamento para familia', description: '', cities: ['Cochabamba'], zones: [], priceMin: null, priceMax: 4000, bedroomsMin: null, bathroomsMin: null, areaMin: null }
 
 test('information can advance before location and budget, but requires a valid title', () => {
   assert.equal(validate(0, { ...valid, cities: [], priceMax: null }, false), null)
+  for (const propertyType of [[], ['RESIDENTIAL']]) {
+    assert.equal(validate(0, { ...valid, propertyType }, false).field, 'requirement-type')
+  }
   for (const title of ['', '    ', 'Casa', 'a'.repeat(181)]) assert.equal(validate(0, { ...valid, title }, false).field, 'requirement-title')
   assert.equal(validate(0, { ...valid, description: 'x'.repeat(3001) }, false).field, 'requirement-description')
 })

@@ -5,7 +5,6 @@ import { getPropertyStatusLabel } from '@/utils/propertyStatus'
 import './PropertyFullDetails.css'
 
 const labels: Record<string, string> = {
-  NEW: 'Nuevo', EXCELLENT: 'Excelente', GOOD: 'Bueno', FAIR: 'Regular', NEEDS_REPAIR: 'Requiere reparación',
   UNFURNISHED: 'Sin amoblar', PARTIALLY_FURNISHED: 'Parcialmente amoblado', FULLY_FURNISHED: 'Completamente amoblado', DOESNT_MATTER: 'Indiferente',
   ALLOWED: 'Permitidas', NOT_ALLOWED: 'No permitidas', RESTRICTIONS: 'Con restricciones',
   hasElevator: 'Ascensor', hasSecurityGate: 'Portón de seguridad', hasGym: 'Gimnasio', hasSecurity: 'Seguridad',
@@ -25,7 +24,7 @@ function display(value: unknown): ReactNode {
   return humanize(text)
 }
 const fieldIcons: Record<string, IconName> = {
-  'Estado de la publicación': 'check', 'Condición': 'home', 'Amoblado': 'sofa', 'Parqueos': 'car', 'Jardín': 'garden', 'Piscina': 'pool',
+  'Estado de la publicación': 'check', 'Amoblado': 'sofa', 'Parqueos': 'car', 'Jardín': 'garden', 'Piscina': 'pool', 'Parrillero': 'grill', 'Gimnasio': 'dumbbell', 'Salón de copropietarios': 'team',
   'Superficie del terreno (m²)': 'area', 'Año de construcción': 'calendar', 'Año de remodelación': 'calendar', 'Características adicionales': 'home', 'Comodidades': 'sofa', 'Electrodomésticos': 'bolt',
   'Comisión (%)': 'money', 'Impuesto del inmueble': 'money', 'Expensas': 'money', 'Servicios': 'bolt', 'Alquiler mensual': 'money', 'Amoblado para alquiler': 'sofa',
   'Mascotas': 'paw', 'Expensas incluidas': 'money', 'Wifi incluido': 'wifi', 'Disponible desde': 'calendar',
@@ -37,8 +36,8 @@ export function PropertyFullDetails({ property: p, canManage }: { property: Reco
   const money = (value: unknown) => value == null ? undefined : formatPrice(Number(value), p.currency)
   const date = (value: unknown) => value && !Number.isNaN(new Date(String(value)).getTime()) ? new Date(String(value)).toLocaleDateString('es-BO') : undefined
   const sections: { title: string; rows: Row[] }[] = [
-    { title: 'Características del inmueble', rows: [['Estado de la publicación', getPropertyStatusLabel(p.status)], ['Condición', p.condition], ['Amoblado', p.furnished], ['Parqueos', p.parking], ['Jardín', p.hasGarden], ['Piscina', p.hasPool], ['Superficie del terreno (m²)', p.lotSize], ['Año de construcción', p.yearBuilt], ['Año de remodelación', p.yearRenovated]] },
-    { title: 'Equipamiento y comodidades', rows: [['Características adicionales', p.features], ['Comodidades', p.amenities], ['Electrodomésticos', p.appliances]] },
+    { title: 'Características del inmueble', rows: [['Estado de la publicación', getPropertyStatusLabel(p.status)], ['Amoblado', p.furnished], ['Parqueos', p.parking], ['Jardín', p.hasGarden], ['Piscina', p.hasPool], ['Superficie del terreno (m²)', p.lotSize], ['Año de construcción', p.yearBuilt], ['Año de remodelación', p.yearRenovated]] },
+    { title: 'Equipamiento y comodidades', rows: [['Parrillero', p.hasBarbecue], ['Gimnasio', p.hasGym], ['Salón de copropietarios', p.hasCommunityRoom], ['Características adicionales', p.features], ['Comodidades', p.amenities], ['Electrodomésticos', p.appliances]] },
     { title: 'Costos y condiciones', rows: [['Comisión (%)', p.commissionPercentage], ['Impuesto del inmueble', money(p.propertyTax)], ['Expensas', money(p.hoaFees)], ['Servicios', p.utilities], ['Alquiler mensual', money(p.rentalMonthlyRate)], ['Amoblado para alquiler', p.rentalFurnished], ['Mascotas', p.petsAllowed], ['Expensas incluidas', p.expensesIncluded], ['Wifi incluido', p.wifiIncluded], ['Disponible desde', date(p.availableDate)]] },
     { title: 'Ubicación y entorno', rows: [['Código postal', p.zipCode], ['Exclusiva', p.isExclusive], ['Ubicación publicada', p.isExclusive && p.locationMode === 'EXACT' ? 'Exacta' : 'Aproximada'], ['Radio aproximado (m)', p.locationMode !== 'EXACT' ? p.locationRadiusMeters : undefined], ['Centro educativo cercano', p.school], ['Distancia al centro educativo (km)', p.distanceToSchool], ['Distancia al transporte (km)', p.distanceToTransit]] },
     { title: 'Videos y recorridos', rows: [['Video', p.videoUrl], ['Recorrido virtual', p.virtualTourUrl]] },
