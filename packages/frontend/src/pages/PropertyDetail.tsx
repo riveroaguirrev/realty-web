@@ -42,6 +42,7 @@ function PropertyDetailView({ id, accessToken, user, session }: { id: string; ac
   const tabsRef = useRef<HTMLDivElement>(null)
   const [activeTab, setActiveTab] = useState<DetailTab>('features')
   const canViewVisits = user?.role === 'ADVISOR'
+  const directorOrganizationId = user?.roleInOrganization === 'DIRECTOR' ? user.organizationId : undefined
 
   function navigateTabs(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
@@ -209,7 +210,7 @@ function PropertyDetailView({ id, accessToken, user, session }: { id: string; ac
 
               {canViewVisits && <div id={`${tabId}-panel-visits`} className="pd-visits-panel" role="tabpanel"
                 aria-labelledby={`${tabId}-tab-visits`} hidden={activeTab !== 'visits'} tabIndex={0}>
-                <PropertyVisits propertyId={property.id} token={accessToken} active={activeTab === 'visits'} />
+                <PropertyVisits propertyId={property.id} token={accessToken} active={activeTab === 'visits'} directorOrganizationId={directorOrganizationId} />
               </div>}
             </div>
 

@@ -1,0 +1,7 @@
+.visit-scope { display: grid; gap: 4px; color: #52677b; font-size: 12px; }
+.visit-scope label { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.visit-scope label span { font-weight: 650; }
+.visit-scope select { max-width: 100%; min-height: 38px; padding: 5px 8px; border: 1px solid #cbd8e3; border-radius: 8px; background: #fff; color: #18324b; font-size: 14px; }
+.visit-scope button { color: #305f85; text-decoration: underline; }
+.visit-calendar-page > .visit-scope { margin: 0 0 14px; }
+.property-visits-toolbar .visit-scope { flex-basis: 100%; }

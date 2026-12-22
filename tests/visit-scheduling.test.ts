@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
-import { createVisit, listPropertyVisits, listVisits } from '@/services/visit.service'
+import { createVisit, listPropertyVisits, listVisitDirectory, listVisits } from '@/services/visit.service'
 import { visitDayKey, visitInstant } from '@shared/types/visits'
 
 const user = { id: 'owner', organizationId: 'office' }
@@ -105,4 +105,41 @@ test('property visit history scopes results to the selected property and the adv
   assert.deepEqual(query.orderBy, [{ startsAt: 'desc' }, { id: 'asc' }])
   assert.equal(query.skip, 6)
   assert.equal(query.take, 6)
+})
+
+test('only a director with an organization can request the team calendar and advisor directory', async () => {
+  const agents = [
+    { ...user, roleInOrganization: 'AGENT' },
+    { ...user, roleInOrganization: 'ADMIN' },
+    { ...user, roleInOrganization: 'DIRECTOR', organizationId: null },
+  ]
+  const filter = { scope: 'organization' } as const
+  for (const agent of agents) {
+    await assert.rejects(listVisits(agent, '2026-12', filter), { statusCode: 403 })
+    await assert.rejects(listPropertyVisits(agent, 'house', 'upcoming', { page: 1, pageSize: 6 }, filter), { statusCode: 403 })
+    assert.throws(() => listVisitDirectory(agent), { statusCode: 403 })
+  }
+})
+
+test('a director can filter by one advisor, with both visit creation and property scoped to the same organization', async context => {
+  const delegate = prisma.propertyVisit
+  const findMany = context.mock.fn(async (_query: Prisma.PropertyVisitFindManyArgs) => [])
+  Object.defineProperty(prisma, 'propertyVisit', { value: { findMany }, configurable: true })
+  context.after(() => Object.defineProperty(prisma, 'propertyVisit', { value: delegate, configurable: true }))
+
+  const director = { ...user, roleInOrganization: 'DIRECTOR' }
+  await listVisits(director, '2026-12', { scope: 'organization', advisorId: 'teammate' })
+  const where = findMany.mock.calls[0].arguments[0].where
+  assert.deepEqual(where?.createdBy, { organizationId: 'office' })
+  assert.deepEqual(where?.property, { organizationId: 'office' })
+  assert.deepEqual(where?.OR, [
+    { createdById: 'teammate' },
+    { advisorId: 'teammate', advisor: { organizationId: 'office' } },
+  ])
+
+  await listVisits(director, '2026-12', { scope: 'organization' })
+  const team = findMany.mock.calls[1].arguments[0].where
+  assert.deepEqual(team?.createdBy, { organizationId: 'office' })
+  assert.deepEqual(team?.property, { organizationId: 'office' })
+  assert.equal(team?.OR, undefined)
 })

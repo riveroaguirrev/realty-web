@@ -33,6 +33,11 @@ export interface PropertyVisit {
 
 export type VisitPeriod = 'upcoming' | 'past'
 
+export interface VisitFilter {
+  scope: 'mine' | 'organization'
+  advisorId?: string
+}
+
 export interface VisitOptions {
   properties: VisitProperty[]
   advisors: VisitAdvisor[]

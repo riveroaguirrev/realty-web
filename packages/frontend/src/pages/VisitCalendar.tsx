@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
-import type { PropertyVisit } from '@shared/types/visits'
+import type { PropertyVisit, VisitFilter } from '@shared/types/visits'
 import { visitDayKey, visitInstant, VISIT_TIME_ZONE } from '@shared/types/visits'
 import { Icon } from '@/components/ui/Icon'
 import { VisitDialog } from '@/components/visits/VisitDialog'
+import { VisitScopeFilter } from '@/components/visits/VisitScopeFilter'
 import { useAuth } from '@/hooks/useAuth'
 import { visitsAPI, visitsKey } from '@/services/visits'
 import { getErrorMessage } from '@/utils/errorMessage'
@@ -33,6 +34,13 @@ export function VisitCalendar() {
   const today = visitDayKey(new Date())
   const [searchParams] = useSearchParams()
   const requestedDate = searchParams.get('date')
+  const directorOrganizationId = user?.roleInOrganization === 'DIRECTOR' ? user.organizationId : undefined
+  const [selectedFilter, setSelectedFilter] = useState<VisitFilter>(() => {
+    if (searchParams.get('scope') !== 'organization') return { scope: 'mine' }
+    const advisorId = searchParams.get('advisorId')
+    return { scope: 'organization', advisorId: advisorId && advisorId.length <= 100 ? advisorId : undefined }
+  })
+  const filter: VisitFilter = directorOrganizationId ? selectedFilter : { scope: 'mine' }
   const [selectedDay, setSelectedDay] = useState(() => (
     requestedDate && visitInstant(requestedDate, '00:00') ? requestedDate : today
   ))
@@ -42,15 +50,16 @@ export function VisitCalendar() {
   const month = selectedDay.slice(0, 7)
   const key = visitsKey(accessToken ?? '')
   const visits = useQuery({
-    queryKey: [...key, month],
-    queryFn: ({ signal }) => visitsAPI.list(accessToken!, month, signal),
+    queryKey: [...key, 'month', month, directorOrganizationId, filter],
+    queryFn: ({ signal }) => visitsAPI.list(accessToken!, month, filter, signal),
     enabled: !!accessToken,
   })
   const cancel = useMutation({
     mutationFn: (visit: PropertyVisit) => visitsAPI.cancel(accessToken!, visit.id),
     onSuccess: (_, visit) => {
       const visitMonth = visitDayKey(new Date(visit.startsAt)).slice(0, 7)
-      queryClient.setQueryData<PropertyVisit[]>([...key, visitMonth], current => current?.filter(item => item.id !== visit.id))
+      queryClient.setQueriesData<PropertyVisit[]>({ queryKey: [...key, 'month', visitMonth] },
+        current => current?.filter(item => item.id !== visit.id))
       void queryClient.invalidateQueries({ queryKey: key })
       setConfirmCancel(null)
       setFeedback('Visita cancelada.')
@@ -85,6 +94,8 @@ export function VisitCalendar() {
       <div><span className="visit-heading-icon"><Icon name="calendar" width="25" height="25" /></span><h1>Agenda de visitas</h1></div>
       <button type="button" className="button button-primary" onClick={() => setCreating(true)}><Icon name="plus" /> Nueva visita</button>
     </header>
+    {directorOrganizationId && accessToken && <VisitScopeFilter token={accessToken} organizationId={directorOrganizationId}
+      value={filter} onChange={next => { setSelectedFilter(next); setConfirmCancel(null); cancel.reset() }} />}
     {feedback && <p className="visit-feedback" role="status"><Icon name="check" />{feedback}</p>}
     <div className="visit-calendar-layout">
       <section className="visit-month" aria-labelledby="visit-month-label">

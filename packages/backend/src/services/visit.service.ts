@@ -2,7 +2,7 @@ import { Prisma } from '@prisma/client'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { ApiError } from '@/utils/errors'
-import { visitInstant, type VisitPeriod } from '@shared/types/visits'
+import { visitInstant, type VisitFilter, type VisitPeriod } from '@shared/types/visits'
 
 const visitInput = z.object({
   propertyId: z.string().min(1).max(100),
@@ -43,17 +43,44 @@ export async function getVisitOptions(user: { id: string; organizationId: string
     prisma.property.findMany({
       where: { advisorId: user.id }, select: propertySelect, orderBy: [{ title: 'asc' }, { id: 'asc' }],
     }),
-    user.organizationId ? prisma.advisor.findMany({
-      where: eligibleAdvisors(user.organizationId), select: advisorSelect,
-      orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }, { id: 'asc' }],
-    }) : Promise.resolve([]),
+    user.organizationId ? listActiveAdvisors(user.organizationId) : Promise.resolve([]),
   ])
   return { properties, advisors }
 }
 
-type VisitViewer = { id: string; organizationId: string | null }
+export type VisitViewer = { id: string; organizationId: string | null; roleInOrganization?: string }
 
-function visibleVisitScopes(user: VisitViewer) {
+function listActiveAdvisors(organizationId: string) {
+  return prisma.advisor.findMany({
+    where: eligibleAdvisors(organizationId), select: advisorSelect,
+    orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }, { id: 'asc' }],
+  })
+}
+
+function requireVisitDirector(user: VisitViewer) {
+  if (!user.organizationId || user.roleInOrganization !== 'DIRECTOR') {
+    throw new ApiError(403, 'VISIT_ORGANIZATION_FORBIDDEN', 'Solo el director puede consultar las visitas de su inmobiliaria.')
+  }
+  return user.organizationId
+}
+
+export function listVisitDirectory(user: VisitViewer) {
+  return listActiveAdvisors(requireVisitDirector(user))
+}
+
+function visitFilterWhere(user: VisitViewer, filter: VisitFilter): Prisma.PropertyVisitWhereInput {
+  if (filter.scope === 'organization') {
+    const organizationId = requireVisitDirector(user)
+    const advisorId = filter.advisorId
+    return {
+      createdBy: { organizationId },
+      property: { organizationId },
+      ...(advisorId ? { OR: [
+        { createdById: advisorId },
+        { advisorId, advisor: { organizationId } },
+      ] } : {}),
+    }
+  }
   const visibleVisits: Prisma.PropertyVisitWhereInput[] = [{ createdById: user.id }]
   if (user.organizationId) {
     visibleVisits.push({
@@ -63,16 +90,16 @@ function visibleVisitScopes(user: VisitViewer) {
     })
   }
 
-  return visibleVisits
+  return { OR: visibleVisits }
 }
 
-export async function listVisits(user: VisitViewer, month: string | null) {
+export async function listVisits(user: VisitViewer, month: string | null, filter: VisitFilter = { scope: 'mine' }) {
   const start = month && visitInstant(`${month}-01`, '00:00')
   if (!start) throw new ApiError(400, 'INVALID_MONTH', 'Selecciona un mes válido.')
   const end = new Date(start)
   end.setUTCMonth(end.getUTCMonth() + 1)
   return prisma.propertyVisit.findMany({
-    where: { startsAt: { gte: start, lt: end }, OR: visibleVisitScopes(user) },
+    where: { startsAt: { gte: start, lt: end }, ...visitFilterWhere(user, filter) },
     select: visitSelect,
     orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
   })
@@ -83,11 +110,12 @@ export async function listPropertyVisits(
   propertyId: string,
   period: VisitPeriod,
   pagination: { page: number; pageSize: number },
+  filter: VisitFilter = { scope: 'mine' },
 ) {
   const now = new Date()
   const where: Prisma.PropertyVisitWhereInput = {
     propertyId,
-    OR: visibleVisitScopes(user),
+    ...visitFilterWhere(user, filter),
     startsAt: period === 'past' ? { lt: now } : { gte: now },
   }
   const { page, pageSize } = pagination
