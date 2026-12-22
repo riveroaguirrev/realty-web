@@ -1,4 +1,5 @@
 import './PropertyDetail.css'
+import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import { PropertyLocationMap } from '@/components/map/PropertyLocationMap'
 import { PropertyGallery } from '@/components/property/PropertyGallery'
 import { formatPrice, PROPERTY_TYPES } from '@/utils/propertyPresentation'
@@ -20,6 +21,13 @@ import { authSessionIdentity } from '@/utils/sessionIdentity'
 import { PropertyShare } from '@/components/property/PropertyShare'
 import { PropertyVisits } from '@/components/visits/PropertyVisits'
 
+const detailTabs = [
+  { id: 'features', label: 'Características', icon: 'file' },
+  { id: 'visits', label: 'Visitas', icon: 'calendar' },
+] as const
+
+type DetailTab = (typeof detailTabs)[number]['id']
+
 export const PropertyDetail = () => {
   const { id } = useParams<{ id: string }>()
   const { accessToken, user } = useAuth()
@@ -30,6 +38,19 @@ export const PropertyDetail = () => {
 
 function PropertyDetailView({ id, accessToken, user, session }: { id: string; accessToken: string; user: User | null; session: string }) {
   const navigate = useNavigate()
+  const tabId = useId()
+  const tabsRef = useRef<HTMLDivElement>(null)
+  const [activeTab, setActiveTab] = useState<DetailTab>('features')
+  const canViewVisits = user?.role === 'ADVISOR'
+
+  function navigateTabs(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+    event.preventDefault()
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? detailTabs.length - 1 : 1 - index
+    setActiveTab(detailTabs[next].id)
+    tabsRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus()
+  }
+
   const queryClient = useQueryClient()
   const propertyQuery = useQuery({
     queryKey: ['property-detail', session, id],
@@ -101,12 +122,35 @@ function PropertyDetailView({ id, accessToken, user, session }: { id: string; ac
                 </> : <div className="property-placeholder rounded-xl" style={{ minHeight: 230 }}><Icon name="home" width="42" height="42" /><span>Esta propiedad aún no tiene fotografías</span></div>}
               </div>
 
-              {user?.role === 'ADVISOR' && <PropertyVisits propertyId={property.id} token={accessToken} />}
+              {canViewVisits && (
+                <div className="pd-section-heading">
+                  <header className="pd-section-intro">
+                    <h1>{property.title}</h1>
+                    <p>{[property.city, property.region].filter(Boolean).join(', ')}</p>
+                  </header>
+                  <div ref={tabsRef} className="pd-section-tabs" role="tablist" aria-label="Información de la propiedad">
+                    {detailTabs.map((tab, index) => (
+                      <button key={tab.id} id={`${tabId}-tab-${tab.id}`} type="button" role="tab"
+                        aria-selected={activeTab === tab.id} aria-controls={`${tabId}-panel-${tab.id}`}
+                        tabIndex={activeTab === tab.id ? 0 : -1}
+                        onClick={() => setActiveTab(tab.id)} onKeyDown={event => navigateTabs(event, index)}>
+                        <Icon name={tab.icon} width="18" height="18" />{tab.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
-              {/* Details */}
-              <div className="bg-white rounded-xl shadow-lg p-8 mb-6 pd-information">
-                <h1 className="text-4xl font-bold text-gray-900 mb-2">{property.title}</h1>
-                <p className="text-lg text-gray-600 mb-6">{property.city}, {property.region}</p>
+              <div className="bg-white rounded-xl shadow-lg p-8 mb-6 pd-information"
+                id={canViewVisits ? `${tabId}-panel-features` : undefined}
+                role={canViewVisits ? 'tabpanel' : undefined}
+                aria-labelledby={canViewVisits ? `${tabId}-tab-features` : undefined}
+                tabIndex={canViewVisits ? 0 : undefined}
+                hidden={canViewVisits && activeTab !== 'features'}>
+                {!canViewVisits && <>
+                  <h1 className="text-4xl font-bold text-gray-900 mb-2">{property.title}</h1>
+                  <p className="text-lg text-gray-600 mb-6">{property.city}, {property.region}</p>
+                </>}
 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-8 p-6 rounded-lg pd-highlights">
                   {property.bedrooms != null && (
@@ -162,6 +206,11 @@ function PropertyDetailView({ id, accessToken, user, session }: { id: string; ac
                 </div>
                 <PropertyFullDetails property={property} canManage={canManageProperty(user, property)} />
               </div>
+
+              {canViewVisits && <div id={`${tabId}-panel-visits`} className="pd-visits-panel" role="tabpanel"
+                aria-labelledby={`${tabId}-tab-visits`} hidden={activeTab !== 'visits'} tabIndex={0}>
+                <PropertyVisits propertyId={property.id} token={accessToken} active={activeTab === 'visits'} />
+              </div>}
             </div>
 
             {/* Advisor Info Sidebar */}
