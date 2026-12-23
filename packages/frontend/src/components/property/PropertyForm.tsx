@@ -462,9 +462,9 @@ export const PropertyForm = ({ token, property, onSubmit }: PropertyFormProps) =
           </div>
           <PropertyLocationMap operation={formData.operation} value={formData} address={formData.address} neighborhood={formData.region} city={formData.city} onAddressChange={(details, baseline) => setFormData(prev => ({
             ...prev,
-            address: prev.address === baseline.address ? details.address : prev.address,
-            city: prev.city === baseline.city ? details.city : prev.city,
-            region: prev.region === baseline.neighborhood ? details.neighborhood : prev.region,
+            address: prev.address === baseline.address && details.address ? details.address : prev.address,
+            city: prev.city === baseline.city && details.city ? details.city : prev.city,
+            region: prev.region === baseline.neighborhood && details.neighborhood ? details.neighborhood : prev.region,
           }))} onRadiusChange={radius => setFormData(prev => ({ ...prev, locationRadiusMeters: radius }))} onChange={coordinates => setFormData(prev => ({ ...prev, ...coordinates }))} />
           {!formData.isExclusive && <p className="location-privacy-note">Tu dirección exacta queda protegida; los demás verán la zona.</p>}
         </div>

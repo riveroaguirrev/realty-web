@@ -174,6 +174,27 @@ export class PropertyService {
     }
   }
 
+  async suggestZones(viewer: NonNullable<Parameters<typeof propertyAudienceWhere>[0]>, query: string, city?: string) {
+    const zones = await prisma.property.groupBy({
+      by: ['city', 'region'],
+      where: {
+        status: 'AVAILABLE',
+        ...propertyAudienceWhere(viewer),
+        region: { contains: query, mode: 'insensitive' },
+        ...(city ? { city: { equals: city, mode: 'insensitive' } } : {}),
+      },
+      orderBy: [{ region: 'asc' }, { city: 'asc' }],
+      take: 30,
+    })
+
+    const unique = new Map<string, { city: string; zone: string }>()
+    for (const zone of zones) {
+      const key = JSON.stringify([zone.city.toLowerCase(), zone.region.toLowerCase()])
+      if (!unique.has(key)) unique.set(key, { city: zone.city, zone: zone.region })
+    }
+    return [...unique.values()].slice(0, 5)
+  }
+
   async searchProperties(filters?: {
     viewer?: Parameters<typeof propertyAudienceWhere>[0]
     west?: number
@@ -182,6 +203,8 @@ export class PropertyService {
     north?: number
     city?: string
     region?: string
+    zone?: string
+    locationQuery?: string
     type?: string
     operation?: string
     currency?: string
@@ -206,7 +229,18 @@ export class PropertyService {
     const type = normalizeTextFilter(filters?.type)
     const organizationId = normalizeTextFilter(filters?.organizationId)
 
-    const where: any = { status: 'AVAILABLE', ...propertyAudienceWhere(filters?.viewer) }
+    const zone = normalizeTextFilter(filters?.zone)
+    const locationQuery = normalizeTextFilter(filters?.locationQuery)
+    const criteria: Prisma.PropertyWhereInput[] = []
+    const where: any = { status: 'AVAILABLE', ...propertyAudienceWhere(filters?.viewer), AND: criteria }
+
+    if (zone) criteria.push({ region: { equals: zone, mode: 'insensitive' } })
+    if (locationQuery) criteria.push({
+      OR: [
+        { city: { contains: locationQuery, mode: 'insensitive' } },
+        { region: { contains: locationQuery, mode: 'insensitive' } },
+      ],
+    })
 
     if (city) where.city = { contains: city, mode: 'insensitive' }
     if (region) where.region = { contains: region, mode: 'insensitive' }
@@ -242,7 +276,7 @@ export class PropertyService {
       const minimum = filters.parkingMin
       // A legacy garage flag confirms at least one space only when the count is unknown.
       if (minimum === 1) {
-        where.AND = [{ OR: [{ parking: { gte: minimum } }, { parking: null, hasGarage: true }] }]
+        criteria.push({ OR: [{ parking: { gte: minimum } }, { parking: null, hasGarage: true }] })
       } else {
         where.parking = { gte: minimum }
       }

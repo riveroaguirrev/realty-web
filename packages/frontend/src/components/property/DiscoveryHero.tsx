@@ -5,7 +5,7 @@ import { CityAutocomplete } from './CityAutocomplete'
 import type { SearchFilters } from './SearchFilters'
 import { Icon } from '@/components/ui/Icon'
 import { PROPERTY_TYPE_OPTIONS } from '@/utils/propertyPresentation'
-import { boundsForPlace } from '@/utils/searchLocation'
+import { mapboxPropertyLocation, savedPropertyLocation, typedPropertyLocation } from '@/utils/searchLocation'
 import './DiscoveryHero.css'
 
 export function DiscoveryHero() {
@@ -34,10 +34,11 @@ export function DiscoveryHero() {
       </div>
       <div className="discovery-field discovery-city">
         <Icon name="pin" />
-        <CityAutocomplete id="discovery-city" label="Ubicación" required={false} includeZones withinCity="Cochabamba" placeholder="Zona en Cochabamba"
-          value={filters.location || ''}
-          onChange={value => setFilters(previous => ({ ...previous, city: 'Cochabamba', location: value || undefined, west: undefined, south: undefined, east: undefined, north: undefined }))}
-          onSelect={place => setFilters(previous => ({ ...previous, city: 'Cochabamba', location: place.place_name, ...boundsForPlace(place) }))} />
+        <CityAutocomplete id="discovery-city" label="Ubicación" required={false} withinCity="Cochabamba" placeholder="Zona o dirección en Cochabamba"
+          value={filters.location || filters.zone || filters.locationQuery || filters.city || ''}
+          onChange={value => setFilters(previous => ({ ...previous, ...typedPropertyLocation(value, value ? 'Cochabamba' : undefined) }))}
+          onSelect={place => setFilters(previous => ({ ...previous, ...mapboxPropertyLocation(place, 'Cochabamba') }))}
+          onSelectZone={zone => setFilters(previous => ({ ...previous, ...savedPropertyLocation(zone) }))} />
       </div>
       <div className="discovery-field discovery-select discovery-type">
         <Icon name="home" />

@@ -13,6 +13,8 @@ export const propertySearchAPI = {
       north?: number
       city?: string
       region?: string
+      zone?: string
+      locationQuery?: string
       type?: string
       organizationId?: string
       priceMin?: number
@@ -35,6 +37,8 @@ export const propertySearchAPI = {
     if (filters?.currency) params.append('currency', filters.currency)
     if (filters?.city) params.append('city', filters.city)
     if (filters?.region) params.append('region', filters.region)
+    if (filters?.zone) params.append('zone', filters.zone)
+    if (filters?.locationQuery) params.append('locationQuery', filters.locationQuery)
     if (filters?.type) params.append('type', filters.type)
     if (filters?.organizationId) params.append('organizationId', filters.organizationId)
     if (filters?.priceMin !== undefined) params.append('priceMin', filters.priceMin.toString())

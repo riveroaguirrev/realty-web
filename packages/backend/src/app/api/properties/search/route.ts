@@ -48,6 +48,8 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
       currency: searchParams.get('currency') || undefined,
       city,
       region,
+      zone: searchParams.get('zone')?.slice(0, 120),
+      locationQuery: searchParams.get('locationQuery')?.slice(0, 120),
       type,
       organizationId,
       priceMin,

@@ -17,7 +17,7 @@ export interface MapBounds { west: number; east: number; south: number; north: n
 
 export function readMapFilters(params: URLSearchParams): SearchFilters {
   const filters: SearchFilters = {}
-  for (const key of ['city', 'region', 'type', 'operation', 'currency', 'location'] as const) {
+  for (const key of ['city', 'region', 'type', 'operation', 'currency', 'location', 'zone', 'locationQuery'] as const) {
     const value = params.get(key)?.trim()
     if (value) filters[key] = value
   }
