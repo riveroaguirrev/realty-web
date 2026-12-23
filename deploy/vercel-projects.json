@@ -6,18 +6,18 @@
     "name": "realty-api",
     "url": "https://realty-api-century21urbanbo-9375s-projects.vercel.app",
     "rootDirectory": "packages/backend",
-    "deploymentId": "dpl_ZSZwBfHiXoa36tUYAv5mFSf6s1mt",
-    "deploymentUrl": "https://realty-1qs36zmk7-century21urbanbo-9375s-projects.vercel.app",
+    "deploymentId": "dpl_G1cGsnJQEUE3ApT8FJtY8YJRENwQ",
+    "deploymentUrl": "https://realty-codzraeb5-century21urbanbo-9375s-projects.vercel.app",
     "status": "READY",
     "promoted": true,
     "healthVerified": true,
-    "previousDeploymentId": "dpl_FZsr4uePnZLm4Us4CoJ42EGYvPf6",
+    "previousDeploymentId": "dpl_ZSZwBfHiXoa36tUYAv5mFSf6s1mt",
     "nextVersion": "16.4.6",
     "reactVersion": "19.3.1",
     "source": {
-      "baseCommit": "528ced1ddbf8300bc41e4514eb8ecf2236008836",
+      "baseCommit": "e0978d41e8dd17bcd0805ff2e1b83d1ebb27d67f",
       "dirty": false,
-      "files": 296
+      "files": 301
     },
     "signupVerificationRequired": false
   },
@@ -26,8 +26,8 @@
     "name": "realty-web",
     "url": "https://realty-web-century21urbanbo-9375s-projects.vercel.app",
     "rootDirectory": "packages/frontend",
-    "deploymentId": "dpl_8q7wChfBtuCURPSDTTkePcHnM9n2",
-    "deploymentUrl": "https://realty-hwka7n0rc-century21urbanbo-9375s-projects.vercel.app",
+    "deploymentId": "dpl_5BegTjL7w4p4chongPBF7KE5VEYU",
+    "deploymentUrl": "https://realty-ftopwm334-century21urbanbo-9375s-projects.vercel.app",
     "status": "READY",
     "promoted": true,
     "loginPageVerified": true,
@@ -35,18 +35,18 @@
     "publicRoutesVerified": true,
     "authCookieVerified": true,
     "source": {
-      "baseCommit": "c8c852f02f54b99e9eb73335b02661f96fc58a65",
+      "baseCommit": "e0978d41e8dd17bcd0805ff2e1b83d1ebb27d67f",
       "dirty": false,
-      "files": 298
+      "files": 301
     },
-    "previousDeploymentId": "dpl_8beWLv5ctgbjp1ST1Seub1ijkF9k",
+    "previousDeploymentId": "dpl_8q7wChfBtuCURPSDTTkePcHnM9n2",
     "registrationPageVerified": true,
     "userTypeSelectorRemoved": true
   },
   "source": {
-    "baseCommit": "528ced1ddbf8300bc41e4514eb8ecf2236008836",
+    "baseCommit": "e0978d41e8dd17bcd0805ff2e1b83d1ebb27d67f",
     "dirty": false,
-    "files": 296
+    "files": 301
   },
   "lastVerifiedDate": "2026-12-23",
   "release": {
@@ -84,6 +84,30 @@
         820,
         393
       ]
+    },
+    "geoapifyZones": {
+      "date": "2026-12-23",
+      "status": "PUBLISHED",
+      "commit": "e0978d41e8dd17bcd0805ff2e1b83d1ebb27d67f",
+      "branch": "release/zonas-geoapify",
+      "source": "committed-source-upload",
+      "localTestsPassed": 66,
+      "frontendTypeCheckPassed": true,
+      "backendTypeCheckPassed": true,
+      "frontendBuildPassed": true,
+      "deployedSourceFilesVerified": 301,
+      "geoapifyProductionKeyConfigured": true,
+      "productionHealthHttpStatus": 200,
+      "productionProxyHealthHttpStatus": 200,
+      "productionLoginHttpStatus": 200,
+      "zonesAnonymousHttpStatus": 401,
+      "reverseZoneGetHttpStatus": 405,
+      "runtimeErrorGroups": 0,
+      "authenticatedProductionFlowVerified": false,
+      "authenticatedVerificationBlocker": "Browser connection unavailable for this chat. The authenticated Geoapify flow has not been verified in production.",
+      "gitRemotePushed": false,
+      "gitPushBlocker": "Host network cannot resolve github.com.",
+      "databaseMigrationsExecuted": false
     }
   }
 }

@@ -1,3 +1,11 @@
+# Zonas y Mapbox publicados el 23 de diciembre de 2026
+
+La integración de Geoapify y los filtros por zonas guardadas están publicados en ambos proyectos de producción desde el commit local `e0978d41e8dd17bcd0805ff2e1b83d1ebb27d67f`, rama `release/zonas-geoapify`. Se integraron sobre la versión que incluye el calendario ampliado, el botón para agendar visitas y las amenidades vigentes. Se compararon por contenido los 298 archivos de la versión anterior y se verificaron los 301 archivos del despliegue nuevo.
+
+Backend `dpl_G1cGsnJQEUE3ApT8FJtY8YJRENwQ` y frontend `dpl_5BegTjL7w4p4chongPBF7KE5VEYU` terminaron en READY con sus dominios de producción asignados. GEOAPIFY_API_KEY está configurada en Production del backend. Las comprobaciones de salud directa y por el proxy y la página de acceso respondieron HTTP 200. La ruta de sugerencias devolvió 401 sin sesión, tanto directa como por el proxy. La ruta de geocodificación inversa está registrada y rechaza GET con 405, ya que requiere POST autenticado. La consulta agregada de logs del nuevo backend no encontró grupos de errores o fallos fatales en la ventana revisada.
+
+Pasaron 66 pruebas de propiedades, los tipos de ambos paquetes y la compilación del frontend. La prueba del flujo autenticado de zonas en producción sigue pendiente porque el navegador de este chat no estuvo disponible. La publicación se realizó mediante carga del código comprometido a la API de Vercel. El push a GitHub sigue pendiente por el fallo DNS del host. En esta publicación no se ejecutaron migraciones de base de datos.
+
 # Agenda de visitas publicada el 23 de diciembre de 2026
 
 Producción publicada desde el commit `528ced1ddbf8300bc41e4514eb8ecf2236008836` de la rama local `release/agenda-visitas`. Esta versión integra la agenda con los 278 archivos de la versión anterior verificados por contenido y conserva las amenidades y los tipos de inmueble publicados.
