@@ -26,8 +26,8 @@
     "name": "realty-web",
     "url": "https://realty-web-century21urbanbo-9375s-projects.vercel.app",
     "rootDirectory": "packages/frontend",
-    "deploymentId": "dpl_8beWLv5ctgbjp1ST1Seub1ijkF9k",
-    "deploymentUrl": "https://realty-16ni2l7ul-century21urbanbo-9375s-projects.vercel.app",
+    "deploymentId": "dpl_8q7wChfBtuCURPSDTTkePcHnM9n2",
+    "deploymentUrl": "https://realty-hwka7n0rc-century21urbanbo-9375s-projects.vercel.app",
     "status": "READY",
     "promoted": true,
     "loginPageVerified": true,
@@ -35,11 +35,11 @@
     "publicRoutesVerified": true,
     "authCookieVerified": true,
     "source": {
-      "baseCommit": "528ced1ddbf8300bc41e4514eb8ecf2236008836",
+      "baseCommit": "c8c852f02f54b99e9eb73335b02661f96fc58a65",
       "dirty": false,
-      "files": 296
+      "files": 298
     },
-    "previousDeploymentId": "dpl_2GYiBGCSw1nRSqeYDMAMspXhmxqp",
+    "previousDeploymentId": "dpl_8beWLv5ctgbjp1ST1Seub1ijkF9k",
     "registrationPageVerified": true,
     "userTypeSelectorRemoved": true
   },
@@ -72,6 +72,18 @@
     "authenticatedProductionFlowsVerified": false,
     "authenticatedVerificationBlocker": "Automatic approval review blocked fetching private appointment data without explicit approval.",
     "githubReleaseBranch": "release/agenda-visitas",
-    "githubReleasePushed": false
+    "githubReleasePushed": false,
+    "calendarUiCorrection": {
+      "date": "2026-12-23",
+      "commit": "c8c852f02f54b99e9eb73335b02661f96fc58a65",
+      "frontendDeploymentId": "dpl_8q7wChfBtuCURPSDTTkePcHnM9n2",
+      "status": "PUBLISHED",
+      "calendarDayMinHeight": 44,
+      "mockBrowserWidthsVerified": [
+        1390,
+        820,
+        393
+      ]
+    }
   }
 }
