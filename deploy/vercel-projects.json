@@ -6,16 +6,16 @@
     "name": "realty-api",
     "url": "https://realty-api-century21urbanbo-9375s-projects.vercel.app",
     "rootDirectory": "packages/backend",
-    "deploymentId": "dpl_DFzJvKBd5KYpLHNefvocMVp79xo2",
-    "deploymentUrl": "https://realty-8s6armw6s-century21urbanbo-9375s-projects.vercel.app",
+    "deploymentId": "dpl_GpQw4vSERQN69vxaHobdapzQL8yS",
+    "deploymentUrl": "https://realty-6zzaflbbd-century21urbanbo-9375s-projects.vercel.app",
     "status": "READY",
     "promoted": true,
     "healthVerified": true,
-    "previousDeploymentId": "dpl_G1cGsnJQEUE3ApT8FJtY8YJRENwQ",
+    "previousDeploymentId": "dpl_DFzJvKBd5KYpLHNefvocMVp79xo2",
     "nextVersion": "16.4.6",
     "reactVersion": "19.3.1",
     "source": {
-      "baseCommit": "879ef365d2e0b53c763b9f91d20a49f9ee5d6d09",
+      "baseCommit": "8804e6da0c14f871885e76f9eb66905eddc1a86b",
       "dirty": false,
       "files": 302
     },
@@ -26,8 +26,8 @@
     "name": "realty-web",
     "url": "https://realty-web-century21urbanbo-9375s-projects.vercel.app",
     "rootDirectory": "packages/frontend",
-    "deploymentId": "dpl_8gFL8WVLfVi8hn7xbFgqDeXqixHZ",
-    "deploymentUrl": "https://realty-geckk9s49-century21urbanbo-9375s-projects.vercel.app",
+    "deploymentId": "dpl_8SN8FLqTbnXAysfjWXphMmPuqtor",
+    "deploymentUrl": "https://realty-r81zn3zyb-century21urbanbo-9375s-projects.vercel.app",
     "status": "READY",
     "promoted": true,
     "loginPageVerified": true,
@@ -35,16 +35,16 @@
     "publicRoutesVerified": true,
     "authCookieVerified": true,
     "source": {
-      "baseCommit": "130552992bf15bb269e81f5c964345dd8796f6df",
+      "baseCommit": "8804e6da0c14f871885e76f9eb66905eddc1a86b",
       "dirty": false,
       "files": 302
     },
-    "previousDeploymentId": "dpl_9dh4QcKrtAHetL5C2DYinfBHw9Zo",
+    "previousDeploymentId": "dpl_8gFL8WVLfVi8hn7xbFgqDeXqixHZ",
     "registrationPageVerified": true,
     "userTypeSelectorRemoved": true
   },
   "source": {
-    "baseCommit": "130552992bf15bb269e81f5c964345dd8796f6df",
+    "baseCommit": "8804e6da0c14f871885e76f9eb66905eddc1a86b",
     "dirty": false,
     "files": 302
   },
@@ -55,7 +55,7 @@
     "frontendPublished": true,
     "backendPublished": true,
     "source": "committed-source-upload",
-    "commit": "130552992bf15bb269e81f5c964345dd8796f6df",
+    "commit": "8804e6da0c14f871885e76f9eb66905eddc1a86b",
     "localTestsPassed": 52,
     "integrationTestsSkipped": 9,
     "frontendTypeCheckPassed": true,
@@ -125,6 +125,15 @@
       ],
       "retainsFiltersAcrossViews": true,
       "preservesLocationUpdate": true
+    },
+    "visitPropertyPhotos": {
+      "date": "2026-12-23",
+      "status": "PUBLISHED",
+      "frontendDeploymentId": "dpl_8SN8FLqTbnXAysfjWXphMmPuqtor",
+      "backendDeploymentId": "dpl_GpQw4vSERQN69vxaHobdapzQL8yS",
+      "usesFirstImage": true,
+      "fallbackIcon": true,
+      "simulatedBrowserCheck": true
     }
   }
 }

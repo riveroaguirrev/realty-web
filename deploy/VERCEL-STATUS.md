@@ -1,3 +1,7 @@
+# Fotos en el selector de inmuebles — 23 de diciembre de 2026
+
+Frontend `dpl_8SN8FLqTbnXAysfjWXphMmPuqtor` y backend `dpl_GpQw4vSERQN69vxaHobdapzQL8yS` publicados desde `8804e6da0c14f871885e76f9eb66905eddc1a86b`. El selector muestra la primera imagen en miniatura y conserva el icono si falta o falla. Tipos, compilación y prueba del formulario con datos simulados aprobados; acceso y salud por proxy HTTP 200. Sin migraciones ni verificación de datos privados en producción.
+
 # Filtros de Explorar y mapa — 23 de diciembre de 2026
 
 Frontend publicado en `dpl_8gFL8WVLfVi8hn7xbFgqDeXqixHZ`, código `130552992bf15bb269e81f5c964345dd8796f6df`. Las dos vistas usan los mismos controles compactos y filtros aplicados; se conserva la modificación de ubicación de `7cb3041`. Pruebas con datos simulados a 1390 y 393 px verificaron los valores y la navegación. La compilación y los tipos pasaron; acceso y salud por proxy responden HTTP 200. El mapa solo representa propiedades con ubicación. No se verificaron datos autenticados de producción.
