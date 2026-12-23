@@ -6,18 +6,18 @@
     "name": "realty-api",
     "url": "https://realty-api-century21urbanbo-9375s-projects.vercel.app",
     "rootDirectory": "packages/backend",
-    "deploymentId": "dpl_ZSZwBfHiXoa36tUYAv5mFSf6s1mt",
-    "deploymentUrl": "https://realty-1qs36zmk7-century21urbanbo-9375s-projects.vercel.app",
+    "deploymentId": "dpl_DFzJvKBd5KYpLHNefvocMVp79xo2",
+    "deploymentUrl": "https://realty-8s6armw6s-century21urbanbo-9375s-projects.vercel.app",
     "status": "READY",
     "promoted": true,
     "healthVerified": true,
-    "previousDeploymentId": "dpl_FZsr4uePnZLm4Us4CoJ42EGYvPf6",
+    "previousDeploymentId": "dpl_G1cGsnJQEUE3ApT8FJtY8YJRENwQ",
     "nextVersion": "16.4.6",
     "reactVersion": "19.3.1",
     "source": {
-      "baseCommit": "528ced1ddbf8300bc41e4514eb8ecf2236008836",
+      "baseCommit": "879ef365d2e0b53c763b9f91d20a49f9ee5d6d09",
       "dirty": false,
-      "files": 296
+      "files": 302
     },
     "signupVerificationRequired": false
   },
@@ -26,8 +26,8 @@
     "name": "realty-web",
     "url": "https://realty-web-century21urbanbo-9375s-projects.vercel.app",
     "rootDirectory": "packages/frontend",
-    "deploymentId": "dpl_AFRp3W3kgysdncapinZDnbnLq7HC",
-    "deploymentUrl": "https://realty-d8vyh85yp-century21urbanbo-9375s-projects.vercel.app",
+    "deploymentId": "dpl_2kb7Nq7g9z9EuhZQ4jnYTyX44Tho",
+    "deploymentUrl": "https://realty-623ii9cfe-century21urbanbo-9375s-projects.vercel.app",
     "status": "READY",
     "promoted": true,
     "loginPageVerified": true,
@@ -35,18 +35,18 @@
     "publicRoutesVerified": true,
     "authCookieVerified": true,
     "source": {
-      "baseCommit": "09a777c1b33c851a100e3ca641a36ef4721d2e90",
+      "baseCommit": "a1df1ba02f850df27cc8ade96a8bb2573e124872",
       "dirty": false,
-      "files": 298
+      "files": 302
     },
-    "previousDeploymentId": "dpl_8q7wChfBtuCURPSDTTkePcHnM9n2",
+    "previousDeploymentId": "dpl_5BegTjL7w4p4chongPBF7KE5VEYU",
     "registrationPageVerified": true,
     "userTypeSelectorRemoved": true
   },
   "source": {
-    "baseCommit": "528ced1ddbf8300bc41e4514eb8ecf2236008836",
+    "baseCommit": "a1df1ba02f850df27cc8ade96a8bb2573e124872",
     "dirty": false,
-    "files": 296
+    "files": 302
   },
   "lastVerifiedDate": "2026-12-23",
   "release": {
@@ -55,7 +55,7 @@
     "frontendPublished": true,
     "backendPublished": true,
     "source": "committed-source-upload",
-    "commit": "528ced1ddbf8300bc41e4514eb8ecf2236008836",
+    "commit": "a1df1ba02f850df27cc8ade96a8bb2573e124872",
     "localTestsPassed": 52,
     "integrationTestsSkipped": 9,
     "frontendTypeCheckPassed": true,
@@ -97,6 +97,23 @@
       ],
       "uniformSquareCellsVerified": true,
       "dateClickOpensFormVerified": true
+    },
+    "visitDialogRedesign": {
+      "date": "2026-12-23",
+      "status": "PUBLISHED",
+      "frontendDeploymentId": "dpl_2kb7Nq7g9z9EuhZQ4jnYTyX44Tho",
+      "backendDeploymentId": "dpl_DFzJvKBd5KYpLHNefvocMVp79xo2",
+      "propertySearchByAddress": true,
+      "datePickerPopupWidth": 340,
+      "mockBrowserWidthsVerified": [
+        1390,
+        820,
+        393
+      ],
+      "escapeAndOutsideDismissVerified": true,
+      "popupDoesNotExpandFormVerified": true,
+      "duplicateCalendarHeadingRemoved": true,
+      "preservedGeoapifyCommit": "e0978d4"
     }
   }
 }

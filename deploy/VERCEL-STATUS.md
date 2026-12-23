@@ -1,3 +1,11 @@
+# Formulario de visitas y calendario — 23 de diciembre de 2026
+
+Publicado en producción el frontend `dpl_2kb7Nq7g9z9EuhZQ4jnYTyX44Tho` desde `a1df1ba02f850df27cc8ade96a8bb2573e124872` y el backend `dpl_DFzJvKBd5KYpLHNefvocMVp79xo2` desde `879ef365d2e0b53c763b9f91d20a49f9ee5d6d09`. Ambos terminaron READY y recibieron sus dominios estables. Acceso, salud directa y salud por proxy responden 200.
+
+El formulario usa búsqueda de propiedades por título, dirección y ciudad, selector de asesor con Otro, notas plegables y selector de fecha flotante de hasta 340 px que no agranda el formulario. El calendario principal aprovecha el espacio del título duplicado y mueve Nueva visita a la barra del mes. Conserva las casillas cuadradas y la apertura del formulario al tocar una fecha.
+
+Se preservó el código publicado de Geoapify mediante el merge de `e0978d4`, después de verificar los 301 archivos fuente de esa publicación. Esta entrega no aplica migraciones. Tipos y compilación correctos. Pruebas de navegador con datos simulados a 1390, 820 y 393 px verificaron búsqueda, teclado, Otro, guardado, popup sin ampliar el formulario, cierre por Escape y clic exterior, casillas uniformes y apertura desde fecha. No se verificaron visitas privadas en producción. Push de release pendiente por DNS del entorno.
+
 # Agenda de visitas publicada el 23 de diciembre de 2026
 
 Producción publicada desde el commit `528ced1ddbf8300bc41e4514eb8ecf2236008836` de la rama local `release/agenda-visitas`. Esta versión integra la agenda con los 278 archivos de la versión anterior verificados por contenido y conserva las amenidades y los tipos de inmueble publicados.
