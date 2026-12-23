@@ -113,7 +113,7 @@ export function VisitCalendar() {
             if (!day) return <span key={index} className="visit-day-empty" aria-hidden="true" />
             const events = byDay.get(day) ?? []
             const count = events.length ? `, ${events.length} ${events.length === 1 ? 'visita' : 'visitas'}` : ''
-            return <button type="button" key={day} className="visit-calendar-day" onClick={() => selectDay(day)}
+            return <button type="button" key={day} className="visit-calendar-day" onClick={() => { selectDay(day); setCreating(true) }}
               aria-pressed={day === selectedDay} aria-current={day === today ? 'date' : undefined}
               aria-label={dayLabel.format(new Date(`${day}T00:00:00Z`)) + count}>
               <span>{Number(day.slice(8))}</span>

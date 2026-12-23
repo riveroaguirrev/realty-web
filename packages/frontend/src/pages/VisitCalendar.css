@@ -13,8 +13,9 @@
 .visit-month-nav > button:not(.button) { display: grid; place-items: center; width: 40px; border-radius: 8px; color: #365b79; }
 .visit-month-nav > button:not(.button):hover { background: #edf3f8; }
 .visit-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; background: #e2eaf1; }
+.visit-calendar-page .visit-calendar-grid > :is(.visit-calendar-day, .visit-day-empty) { min-height: 0; height: auto; aspect-ratio: 1; }
 .visit-weekday { padding: 10px 0; background: #f6f8fa; color: #52677b; text-align: center; font-size: 12px; font-weight: 650; }
-.visit-calendar-day, .visit-day-empty { min-height: 68px; background: white; }
+.visit-calendar-day, .visit-day-empty { background: white; }
 .visit-day-empty { background: #f8fafc; }
 .visit-calendar-day { display: flex; align-items: flex-start; justify-content: space-between; gap: 4px; min-width: 0; padding: 8px; color: #18324b; text-align: left; }
 .visit-calendar-day:hover { background: #f2f6fb; }
@@ -43,5 +44,4 @@
 }
 @media (max-width: 560px) {
   .visit-calendar-day { flex-direction: column; align-items: center; justify-content: flex-start; padding: 5px 1px; }
-  .visit-calendar-day, .visit-day-empty { min-height: 52px; }
 }
