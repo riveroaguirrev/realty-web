@@ -54,6 +54,9 @@
 .visit-property-options strong { display: block; font-size: 14px; font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
 .visit-property-options small { display: block; margin-top: 3px; color: #5d7588; font-size: 12px; line-height: 1.4; }
 .visit-property-option-icon { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; color: #50748f; }
+.visit-property-symbol, .visit-property-option-icon { overflow: hidden; }
+.visit-property-symbol img, .visit-property-option-icon img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.visit-property-option-icon { border-radius: 9px; background: #eef4f8; }
 .visit-property-empty { margin: 0; padding: 13px; color: #657c8f; font-size: 13px; }
 .visit-notes { border: 1px solid #e1e8ee; border-radius: 11px; padding: 0 12px; }
 .visit-notes summary { display: flex; align-items: center; gap: 7px; min-height: 43px; cursor: pointer; list-style: none; font-size: 13px; font-weight: 650; color: #49657a; }

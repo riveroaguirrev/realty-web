@@ -1,6 +1,16 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { VisitProperty } from '@shared/types/visits'
 import { Icon } from '@/components/ui/Icon'
+import { PropertyPhoto } from '@/components/property/PropertyPhoto'
+
+function PropertyThumbnail({ src, className }: { src?: string | null; className: string }) {
+  const [failedSource, setFailedSource] = useState<string | null>(null)
+  return <span className={className} aria-hidden="true">
+    {src && src !== failedSource
+      ? <PropertyPhoto src={src} size="thumbnail" alt="" onError={() => setFailedSource(src)} />
+      : <Icon name="home" width="22" height="22" />}
+  </span>
+}
 
 function normalizeSearch(text: string) {
   return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('es')
@@ -67,7 +77,7 @@ export function VisitPropertyPicker({ id, properties, value, onChange, disabled,
       aria-expanded={open} aria-haspopup="dialog" aria-controls={`${id}-picker`}
       aria-invalid={invalid || undefined} aria-describedby={invalid ? `${id}-error` : undefined}
       onClick={() => { setQuery(''); setOpen(previous => !previous) }}>
-      <span className="visit-property-symbol"><Icon name="home" width="22" height="22" /></span>
+      <PropertyThumbnail className="visit-property-symbol" src={selected?.image} />
       <span className="visit-property-selection">
         <strong>{selected?.title ?? 'Seleccionar propiedad'}</strong>
         {selected && <small>{[selected.address, selected.city].filter(Boolean).join(' · ')}</small>}
@@ -80,7 +90,7 @@ export function VisitPropertyPicker({ id, properties, value, onChange, disabled,
       <div ref={list} className="visit-property-options" role="listbox" aria-label="Propiedades">
         {matches.map(property => <button key={property.id} type="button" role="option" aria-selected={value === property.id}
           tabIndex={-1} onClick={() => { onChange(property.id); setOpen(false); trigger.current?.focus() }}>
-          <span className="visit-property-option-icon"><Icon name="home" /></span>
+          <PropertyThumbnail className="visit-property-option-icon" src={property.image} />
           <span><strong>{property.title}</strong><small>{[property.address, property.city].filter(Boolean).join(' · ')}</small></span>
           {value === property.id && <Icon name="check" width="18" height="18" />}
         </button>)}

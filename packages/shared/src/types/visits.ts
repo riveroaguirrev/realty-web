@@ -10,6 +10,7 @@ export interface VisitInput {
 
 export interface VisitProperty {
   address?: string
+  image?: string | null
   id: string
   title: string
   city: string

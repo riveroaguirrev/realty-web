@@ -41,11 +41,11 @@ function eligibleAdvisors(organizationId: string): Prisma.AdvisorWhereInput {
 export async function getVisitOptions(user: { id: string; organizationId: string | null }) {
   const [properties, advisors] = await Promise.all([
     prisma.property.findMany({
-      where: { advisorId: user.id }, select: { ...propertySelect, address: true }, orderBy: [{ title: 'asc' }, { id: 'asc' }],
+      where: { advisorId: user.id }, select: { ...propertySelect, address: true, images: true }, orderBy: [{ title: 'asc' }, { id: 'asc' }],
     }),
     user.organizationId ? listActiveAdvisors(user.organizationId) : Promise.resolve([]),
   ])
-  return { properties, advisors }
+  return { properties: properties.map(({ images, ...property }) => ({ ...property, image: images[0] ?? null })), advisors }
 }
 
 export type VisitViewer = { id: string; organizationId: string | null; roleInOrganization?: string }
