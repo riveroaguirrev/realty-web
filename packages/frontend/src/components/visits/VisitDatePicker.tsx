@@ -4,7 +4,7 @@ import { Icon } from '@/components/ui/Icon'
 import './VisitDatePicker.css'
 
 const weekdays = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
-const fullDate = new Intl.DateTimeFormat('es-BO', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })
+const fullDate = new Intl.DateTimeFormat('es-BO', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' })
 const fullMonth = new Intl.DateTimeFormat('es-BO', { timeZone: 'UTC', month: 'long', year: 'numeric' })
 const accessibleDate = new Intl.DateTimeFormat('es-BO', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 

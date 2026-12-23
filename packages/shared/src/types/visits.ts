@@ -9,6 +9,7 @@ export interface VisitInput {
 }
 
 export interface VisitProperty {
+  address?: string
   id: string
   title: string
   city: string

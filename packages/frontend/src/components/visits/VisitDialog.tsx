@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { PropertyVisit, VisitInput } from '@shared/types/visits'
@@ -7,6 +7,8 @@ import { Icon } from '@/components/ui/Icon'
 import { visitsAPI, visitsKey } from '@/services/visits'
 import { getErrorMessage } from '@/utils/errorMessage'
 import { VisitDatePicker } from './VisitDatePicker'
+import { VisitPropertyPicker } from './VisitPropertyPicker'
+import { FilterSelect } from '@/components/ui/FilterSelect'
 import './VisitDialog.css'
 
 const MANUAL_ADVISOR = 'manual-advisor-name'
@@ -22,6 +24,10 @@ interface VisitDialogProps {
 export function VisitDialog({ token, property, date, onClose, onSaved }: VisitDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [advisorChoice, setAdvisorChoice] = useState('')
+  const [selectedPropertyId, setSelectedPropertyId] = useState('')
+  const [propertyError, setPropertyError] = useState(false)
+  const propertyFieldId = useId()
+  const advisorFieldId = useId()
   const queryClient = useQueryClient()
   const today = visitDayKey(new Date())
   const options = useQuery({
@@ -45,9 +51,14 @@ export function VisitDialog({ token, property, date, onClose, onSaved }: VisitDi
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (create.isPending || !options.data) return
+    if (!property && !selectedPropertyId) {
+      setPropertyError(true)
+      document.getElementById(propertyFieldId)?.focus()
+      return
+    }
     const fields = new FormData(event.currentTarget)
     create.mutate({
-      propertyId: property?.id ?? String(fields.get('propertyId')),
+      propertyId: property?.id ?? selectedPropertyId,
       date: String(fields.get('date')),
       time: String(fields.get('time')),
       advisorId: advisorChoice && advisorChoice !== MANUAL_ADVISOR ? advisorChoice : undefined,
@@ -77,31 +88,40 @@ export function VisitDialog({ token, property, date, onClose, onSaved }: VisitDi
         </div>}
         {options.isSuccess && !hasProperty && <p>Publica una propiedad para poder agendar una visita.</p>}
         <fieldset disabled={create.isPending || !options.data || !hasProperty}>
-          <label>Propiedad
-            {property ? <input value={property.title} readOnly /> :
-              <select name="propertyId" defaultValue="" required>
-                <option value="" disabled>Seleccionar propiedad</option>
-                {options.data?.properties.map(item => <option key={item.id} value={item.id}>{item.title} · {item.city}</option>)}
-              </select>}
-          </label>
+          <div className="visit-property-field">
+            <label htmlFor={property ? undefined : propertyFieldId}>Propiedad</label>
+            {property ? <div className="visit-property-fixed">
+              <span className="visit-property-symbol"><Icon name="home" width="22" height="22" /></span>
+              <strong>{property.title}</strong>
+            </div> : <VisitPropertyPicker id={propertyFieldId} properties={options.data?.properties ?? []}
+              value={selectedPropertyId} onChange={id => { setSelectedPropertyId(id); setPropertyError(false) }}
+              disabled={create.isPending || !options.data || !hasProperty} invalid={propertyError} />}
+          </div>
           <div className="visit-fields-row">
             <VisitDatePicker defaultValue={date || today} minDate={today} />
             <label className="visit-time-field">Hora de Bolivia<input name="time" type="time" required /></label>
           </div>
-          <label>Asesor visitante <span>(opcional)</span>
-            <select name="advisorChoice" value={advisorChoice} onChange={event => setAdvisorChoice(event.target.value)}>
-              <option value="">Sin asesor visitante</option>
-              {!!options.data?.advisors.length && <optgroup label="Asesores de tu organización">
-                {options.data.advisors.map(advisor => <option key={advisor.id} value={advisor.id}>{advisor.firstName} {advisor.lastName}</option>)}
-              </optgroup>}
-              <option value={MANUAL_ADVISOR}>Otro</option>
-            </select>
-          </label>
-          {advisorChoice === MANUAL_ADVISOR && <label>Nombre del asesor visitante
-            <input name="visitingAdvisorName" type="text" maxLength={100} required />
-          </label>}
-          <label>Nombre del visitante <span>(opcional)</span><input name="visitorName" maxLength={100} /></label>
-          <label>Notas <span>(opcional)</span><textarea name="notes" rows={2} maxLength={500} /></label>
+          <div className="visit-people-fields">
+            <div className="visit-advisor-field">
+              <label htmlFor={advisorFieldId}>Asesor visitante <span>(opcional)</span></label>
+              <FilterSelect id={advisorFieldId} label="Asesor visitante" value={advisorChoice}
+                options={[
+                  ['', 'Sin asesor visitante'],
+                  ...(options.data?.advisors ?? []).map(advisor => [advisor.id, `${advisor.firstName} ${advisor.lastName}`] as [string, string]),
+                  [MANUAL_ADVISOR, 'Otro'],
+                ]}
+                onChange={setAdvisorChoice} disabled={create.isPending || !options.data || !hasProperty} />
+            </div>
+            <label>Nombre del visitante <span>(opcional)</span><input name="visitorName" maxLength={100} autoComplete="off" /></label>
+            {advisorChoice === MANUAL_ADVISOR && <label className="visit-manual-advisor">Nombre del asesor visitante
+              <input name="visitingAdvisorName" type="text" maxLength={100} required />
+            </label>}
+          </div>
+          <details className="visit-notes">
+            <summary><Icon name="file" width="17" height="17" />Notas <span>(opcional)</span><Icon name="chevronRight" width="16" height="16" /></summary>
+            <label className="sr-only" htmlFor={`${propertyFieldId}-notes`}>Notas de la visita</label>
+            <textarea id={`${propertyFieldId}-notes`} name="notes" rows={2} maxLength={500} />
+          </details>
         </fieldset>
         {create.isError && <p className="form-error" role="alert">{getErrorMessage(create.error, 'No pudimos agendar la visita.')}</p>}
         <footer className="visit-dialog-actions">
