@@ -71,7 +71,7 @@ export const SearchFiltersComponent = ({ onSearch, isLoading = false, initialFil
 
   return <form className="filter-panel" onSubmit={e => { e.preventDefault(); const ranges = [['priceMin','priceMax'],['bedroomsMin','bedroomsMax'],['bathroomsMin','bathroomsMax'],['areaMin','areaMax']] as const; if (ranges.some(([min,max]) => filters[min] != null && filters[max] != null && filters[min]! > filters[max]!)) { setError('El valor mínimo no puede superar al máximo. Revisa los rangos.'); setShowAdvanced(true); return } setError(''); onSearch(filters) }}>
     <div className="filter-basic"><div className="field">{compact && <Icon name="pin" className="search-field-icon" />}<CityAutocomplete id="filter-city" label={compact ? 'Ubicación' : '¿Dónde buscas?'} required={false}
-      value={filters.location || filters.zone || filters.locationQuery || filters.city || ''}
+      value={filters.location || filters.zone || filters.locationQuery || filters.region || filters.city || ''}
       placeholder="Ciudad, zona o dirección"
       onChange={value => setFilters(previous => ({ ...previous, region: undefined, ...typedPropertyLocation(value) }))}
       onSelect={place => selectLocation(mapboxPropertyLocation(place))}
@@ -81,7 +81,6 @@ export const SearchFiltersComponent = ({ onSearch, isLoading = false, initialFil
     {showAdvanced && <div id="advanced-filters" className="filter-advanced">
       {!compact && <div className="field"><label htmlFor="filter-operation">Operación</label><div className="advanced-filter-control"><Icon name="home" className="advanced-filter-icon" /><FilterSelect id="filter-operation" label="Operación" value={filters.operation || ''} options={[["", "Todas las operaciones"], ["SALE", "Venta"], ["RENTAL", "Alquiler"], ["ANTICRETIC", "Anticrético"]]} onChange={value => change('operation', value)} /></div></div>}
       <div className="field"><label htmlFor="filter-currency">Moneda</label><div className="advanced-filter-control"><Icon name="money" className="advanced-filter-icon" /><FilterSelect id="filter-currency" label="Moneda" value={filters.currency || ''} options={[["", "Todas las monedas"], ["USD", "Dólares (USD)"], ["BOB", "Bolivianos (BOB)"]]} onChange={value => change('currency', value)} /></div></div>
-      <div className="field"><label htmlFor="filter-region">Región</label><div className="advanced-filter-control"><Icon name="pin" className="advanced-filter-icon" /><input id="filter-region" value={filters.region || ''} onChange={e => change('region',e.target.value)} placeholder="Todas las regiones" /></div></div>
       {compact ? <>
         {numberField('areaMin', 'Superficie mínima (m²)')}
         {numberField('parkingMin', 'Parqueos mínimos')}
