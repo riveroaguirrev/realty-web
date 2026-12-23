@@ -26,8 +26,8 @@
     "name": "realty-web",
     "url": "https://realty-web-century21urbanbo-9375s-projects.vercel.app",
     "rootDirectory": "packages/frontend",
-    "deploymentId": "dpl_8q7wChfBtuCURPSDTTkePcHnM9n2",
-    "deploymentUrl": "https://realty-hwka7n0rc-century21urbanbo-9375s-projects.vercel.app",
+    "deploymentId": "dpl_AFRp3W3kgysdncapinZDnbnLq7HC",
+    "deploymentUrl": "https://realty-d8vyh85yp-century21urbanbo-9375s-projects.vercel.app",
     "status": "READY",
     "promoted": true,
     "loginPageVerified": true,
@@ -35,11 +35,11 @@
     "publicRoutesVerified": true,
     "authCookieVerified": true,
     "source": {
-      "baseCommit": "c8c852f02f54b99e9eb73335b02661f96fc58a65",
+      "baseCommit": "09a777c1b33c851a100e3ca641a36ef4721d2e90",
       "dirty": false,
       "files": 298
     },
-    "previousDeploymentId": "dpl_8beWLv5ctgbjp1ST1Seub1ijkF9k",
+    "previousDeploymentId": "dpl_8q7wChfBtuCURPSDTTkePcHnM9n2",
     "registrationPageVerified": true,
     "userTypeSelectorRemoved": true
   },
@@ -84,6 +84,19 @@
         820,
         393
       ]
+    },
+    "calendarDateClick": {
+      "date": "2026-12-23",
+      "commit": "09a777c1b33c851a100e3ca641a36ef4721d2e90",
+      "frontendDeploymentId": "dpl_AFRp3W3kgysdncapinZDnbnLq7HC",
+      "status": "PUBLISHED",
+      "mockBrowserWidthsVerified": [
+        1390,
+        820,
+        393
+      ],
+      "uniformSquareCellsVerified": true,
+      "dateClickOpensFormVerified": true
     }
   }
 }
