@@ -1,12 +1,12 @@
 import { MAX_PARKING_COUNT } from '@shared/propertyParking'
 import { FilterSelect } from '@/components/ui/FilterSelect'
 import { CityAutocomplete } from './CityAutocomplete'
-import { boundsForPlace } from '@/utils/searchLocation'
+import { mapboxPropertyLocation, savedPropertyLocation, typedPropertyLocation } from '@/utils/searchLocation'
 import { useEffect, useState } from 'react'
 import { Icon, type IconName } from '@/components/ui/Icon'
 import { PROPERTY_TYPE_OPTIONS } from '@/utils/propertyPresentation'
 import './SearchFilters.css'
-export interface SearchFilters { location?: string; west?: number; south?: number; east?: number; north?: number; operation?: string; currency?: string; city?: string; region?: string; type?: string; priceMin?: number; priceMax?: number; bedroomsMin?: number; bedroomsMax?: number; bathroomsMin?: number; bathroomsMax?: number; parkingMin?: number; areaMin?: number; areaMax?: number }
+export interface SearchFilters { location?: string; locationQuery?: string; zone?: string; west?: number; south?: number; east?: number; north?: number; operation?: string; currency?: string; city?: string; region?: string; type?: string; priceMin?: number; priceMax?: number; bedroomsMin?: number; bedroomsMax?: number; bathroomsMin?: number; bathroomsMax?: number; parkingMin?: number; areaMin?: number; areaMax?: number }
 type NumericFilterKey = 'priceMin' | 'priceMax' | 'bedroomsMin' | 'bedroomsMax' | 'bathroomsMin' | 'bathroomsMax' | 'parkingMin' | 'areaMin' | 'areaMax'
 const countOptions = [0, 1, 2, 3, 4, 5]
 const numberIcons: Record<NumericFilterKey, IconName> = {
@@ -57,15 +57,26 @@ export const SearchFiltersComponent = ({ onSearch, isLoading = false, initialFil
     </fieldset>
   }
 
+  const selectLocation = (location: ReturnType<typeof mapboxPropertyLocation> | ReturnType<typeof savedPropertyLocation>) => {
+    const next = { ...filters, region: undefined, ...location }
+    setFilters(next)
+    const ranges = [['priceMin','priceMax'],['bedroomsMin','bedroomsMax'],['bathroomsMin','bathroomsMax'],['areaMin','areaMax']] as const
+    if (ranges.some(([min,max]) => next[min] != null && next[max] != null && next[min]! > next[max]!)) {
+      setError('El valor mínimo no puede superar al máximo. Revisa los rangos.')
+      return
+    }
+    setError('')
+    onSearch(next)
+  }
+
   return <form className="filter-panel" onSubmit={e => { e.preventDefault(); const ranges = [['priceMin','priceMax'],['bedroomsMin','bedroomsMax'],['bathroomsMin','bathroomsMax'],['areaMin','areaMax']] as const; if (ranges.some(([min,max]) => filters[min] != null && filters[max] != null && filters[min]! > filters[max]!)) { setError('El valor mínimo no puede superar al máximo. Revisa los rangos.'); setShowAdvanced(true); return } setError(''); onSearch(filters) }}>
-    <div className="filter-basic"><div className="field">{compact && <Icon name="pin" className="search-field-icon" />}<CityAutocomplete id="filter-city" label={compact ? 'Ubicación' : '¿Dónde buscas?'} required={false} includeZones value={filters.location || filters.city || ''} placeholder={compact ? 'Buscar ciudad o zona' : 'Ciudad o zona, por ejemplo Cochabamba'} onChange={value => setFilters(previous => ({ ...previous, city: value || undefined, location: undefined, west: undefined, south: undefined, east: undefined, north: undefined }))} onSelect={place => {
-      const next = { ...filters, city: undefined, region: undefined, location: place.place_name, ...boundsForPlace(place) }
-      setFilters(next)
-      const ranges = [['priceMin','priceMax'],['bedroomsMin','bedroomsMax'],['bathroomsMin','bathroomsMax'],['areaMin','areaMax']] as const
-      if (ranges.some(([min,max]) => next[min] != null && next[max] != null && next[min]! > next[max]!)) { setError('El valor mínimo no puede superar al máximo. Revisa los rangos.'); return }
-      setError('')
-      onSearch(next)
-    }} /></div><div className="field">{compact && <Icon name="building" className="search-field-icon" />}<label htmlFor="filter-type">{compact ? 'Tipo' : 'Tipo de propiedad'}</label><FilterSelect id="filter-type" label="Tipo de propiedad" value={filters.type || ''} options={[['', 'Todos los tipos'], ...PROPERTY_TYPE_OPTIONS]} onChange={value => change('type',value)} /></div>{numberField('priceMax', 'Presupuesto máximo', compact ? 'Presupuesto máximo' : 'Sin límite')}<button className="button button-primary" type="submit" disabled={isLoading}><Icon name="search" />{isLoading ? 'Buscando…' : compact ? 'Buscar' : 'Buscar propiedades'}</button></div>
+    <div className="filter-basic"><div className="field">{compact && <Icon name="pin" className="search-field-icon" />}<CityAutocomplete id="filter-city" label={compact ? 'Ubicación' : '¿Dónde buscas?'} required={false}
+      value={filters.location || filters.zone || filters.locationQuery || filters.city || ''}
+      placeholder="Ciudad, zona o dirección"
+      onChange={value => setFilters(previous => ({ ...previous, region: undefined, ...typedPropertyLocation(value) }))}
+      onSelect={place => selectLocation(mapboxPropertyLocation(place))}
+      onSelectZone={zone => selectLocation(savedPropertyLocation(zone))}
+    /></div><div className="field">{compact && <Icon name="building" className="search-field-icon" />}<label htmlFor="filter-type">{compact ? 'Tipo' : 'Tipo de propiedad'}</label><FilterSelect id="filter-type" label="Tipo de propiedad" value={filters.type || ''} options={[['', 'Todos los tipos'], ...PROPERTY_TYPE_OPTIONS]} onChange={value => change('type',value)} /></div>{numberField('priceMax', 'Presupuesto máximo', compact ? 'Presupuesto máximo' : 'Sin límite')}<button className="button button-primary" type="submit" disabled={isLoading}><Icon name="search" />{isLoading ? 'Buscando…' : compact ? 'Buscar' : 'Buscar propiedades'}</button></div>
     <div className="filter-toolbar">{compact && <div className="search-operation-tabs" role="group" aria-label="Operación">{[['','Todos'],['SALE','Venta'],['RENTAL','Alquiler'],['ANTICRETIC','Anticrético']].map(([value,label]) => <button key={value} type="button" aria-pressed={(filters.operation || '') === value} onClick={() => change('operation', value)}>{label}</button>)}</div>}<button type="button" className="text-link" aria-expanded={showAdvanced} aria-controls="advanced-filters" onClick={() => setShowAdvanced(!showAdvanced)}><Icon name="filter" />{showAdvanced ? 'Ocultar filtros' : compact ? 'Filtros' : 'Más filtros'}</button><button type="button" className="text-link muted" disabled={isLoading} onClick={() => { setFilters({}); setError(''); onSearch({}) }}>{compact ? 'Limpiar' : 'Limpiar filtros'}</button></div>
     {showAdvanced && <div id="advanced-filters" className="filter-advanced">
       {!compact && <div className="field"><label htmlFor="filter-operation">Operación</label><div className="advanced-filter-control"><Icon name="home" className="advanced-filter-icon" /><FilterSelect id="filter-operation" label="Operación" value={filters.operation || ''} options={[["", "Todas las operaciones"], ["SALE", "Venta"], ["RENTAL", "Alquiler"], ["ANTICRETIC", "Anticrético"]]} onChange={value => change('operation', value)} /></div></div>}

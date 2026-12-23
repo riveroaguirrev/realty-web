@@ -77,3 +77,84 @@ test('a legacy garage can match a one-space filter without overriding audience r
   assert.deepEqual(where.OR, [{ visibility: 'PUBLIC' }])
   assert.deepEqual(where.AND, [{ OR: [{ parking: { gte: 1 } }, { parking: null, hasGarage: true }] }])
 })
+
+test('zone suggestions come from available properties visible to the viewer', async () => {
+  let grouping
+  const viewer = { id: 'advisor', organizationId: 'org' }
+  const { propertyService } = load('../src/services/property.service.ts', {
+    '@/lib/permissions': permissions,
+    '@/lib/prisma': { prisma: { property: {
+      groupBy: async args => {
+        grouping = args
+        return [{ city: 'Cochabamba', region: 'Queru Queru' }, { city: 'COCHABAMBA', region: 'queru queru' }]
+      },
+    } } },
+  })
+  assert.deepEqual(await propertyService.suggestZones(viewer, 'Queru', 'Cochabamba'), [
+    { city: 'Cochabamba', zone: 'Queru Queru' },
+  ])
+  assert.equal(grouping.where.status, 'AVAILABLE')
+  assert.deepEqual(grouping.where.OR, [
+    { visibility: 'PUBLIC' }, { advisorId: 'advisor' }, { visibility: 'ORGANIZATION', organizationId: 'org' },
+  ])
+  assert.deepEqual(grouping.where.region, { contains: 'Queru', mode: 'insensitive' })
+  assert.deepEqual(grouping.where.city, { equals: 'Cochabamba', mode: 'insensitive' })
+})
+
+test('a selected zone matches the recorded name without coordinates and typed text keeps audience restrictions', async () => {
+  let where
+  const { propertyService } = load('../src/services/property.service.ts', {
+    '@/lib/permissions': permissions,
+    '@/utils/propertyLocation': location,
+    '@/lib/prisma': { prisma: { property: {
+      findMany: async args => { where = args.where; return [] },
+      count: async () => 0,
+    } } },
+  })
+  await propertyService.searchProperties({ city: 'Cochabamba', zone: 'Queru Queru' })
+  assert.equal(where.latitude, undefined)
+  assert.deepEqual(where.AND, [{ region: { equals: 'Queru Queru', mode: 'insensitive' } }])
+
+  await propertyService.searchProperties({ locationQuery: 'Queru', parkingMin: 1 })
+  assert.deepEqual(where.OR, [{ visibility: 'PUBLIC' }])
+  assert.deepEqual(where.AND, [
+    { OR: [
+      { city: { contains: 'Queru', mode: 'insensitive' } },
+      { region: { contains: 'Queru', mode: 'insensitive' } },
+    ] },
+    { OR: [{ parking: { gte: 1 } }, { parking: null, hasGarage: true }] },
+  ])
+})
+
+test('reverse zone prefers the Geoapify district and skips the provider when configuration is missing', async t => {
+  const previousKey = process.env.GEOAPIFY_API_KEY
+  t.after(() => {
+    if (previousKey === undefined) delete process.env.GEOAPIFY_API_KEY
+    else process.env.GEOAPIFY_API_KEY = previousKey
+  })
+  const fetchGeoapify = t.mock.method(globalThis, 'fetch', async () => Response.json({
+    results: [{ country_code: 'bo', city: 'Cochabamba', district: 'Recoleta', suburb: 'Adela Zamudio' }],
+  }))
+  const { POST } = load('../src/app/api/properties/reverse-zone/route.ts', {
+    'next/server': { NextResponse: Response },
+    zod: require('zod'),
+    '@/lib/auth-route': { errorResponse: error => { throw error } },
+    '@/middleware/auth': { requireUser: async () => ({ id: 'advisor' }) },
+    '@/services/session.service': { rateLimit: async () => {} },
+  })
+  const request = () => new Request('http://localhost/api/properties/reverse-zone', {
+    method: 'POST', body: JSON.stringify({ latitude: -17.378453, longitude: -66.1518096 }),
+  })
+  delete process.env.GEOAPIFY_API_KEY
+  assert.deepEqual((await (await POST(request())).json()).data, { neighborhood: null })
+  assert.equal(fetchGeoapify.mock.callCount(), 0)
+
+  process.env.GEOAPIFY_API_KEY = 'test'
+  const response = await POST(request())
+  assert.deepEqual((await response.json()).data, { neighborhood: 'Recoleta' })
+  assert.equal(response.headers.get('cache-control'), 'private, no-store')
+  const [url] = fetchGeoapify.mock.calls[0].arguments
+  const params = new URL(url).searchParams
+  assert.equal(params.get('lat'), '-17.378453')
+  assert.equal(params.get('lon'), '-66.1518096')
+})

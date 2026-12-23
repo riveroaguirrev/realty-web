@@ -4,6 +4,8 @@ import { propertyOperationColor } from '@/utils/propertyOperations'
 import { useEffect, useRef, useState } from 'react'
 import mapboxgl, { GeoJSONSource } from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
+import { suggestPropertyZone } from '@/services/propertyLocation'
+import { useAuthStore } from '@/stores/authStore'
 import { mapboxAddress, type LocationAddress, type MapboxReverseFeature, type MapboxPlace as Place } from '@/utils/mapboxAddress'
 
 export interface LocationValue {
@@ -31,6 +33,7 @@ export default function MapboxPropertyLocationMap({ value, operation, onChange, 
   const current = useRef({ value, operation, onChange, onAddressChange, address, city, neighborhood })
   current.current = { value, operation, onChange, onAddressChange, address, city, neighborhood }
   const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN
+  const sessionToken = useAuthStore(state => state.accessToken)
   const [loaded, setLoaded] = useState(false)
   const [mapError, setMapError] = useState('')
   const [search, setSearch] = useState('')
@@ -41,6 +44,7 @@ export default function MapboxPropertyLocationMap({ value, operation, onChange, 
   const expandButton = useRef<HTMLButtonElement>(null)
   const [locating, setLocating] = useState(false)
   const [locationMessage, setLocationMessage] = useState('')
+  const [zoneFromGeoapify, setZoneFromGeoapify] = useState(false)
   const formQuery = [address.trim(), neighborhood.trim(), city.trim()].filter(Boolean).join(', ')
   const lastFormQuery = useRef(value.latitude != null && value.longitude != null ? formQuery : '')
   const manualSelection = useRef(0)
@@ -59,37 +63,50 @@ export default function MapboxPropertyLocationMap({ value, operation, onChange, 
     reverseRequest.current = controller
     setLocating(true)
     setLocationMessage('')
-    try {
-      const params = new URLSearchParams({ access_token: token, language: 'es', country: 'bo', longitude: String(coordinates.longitude), latitude: String(coordinates.latitude) })
-      let details: LocationAddress = { address: '', neighborhood: '', city: '' }
-      let succeeded = false
+    setZoneFromGeoapify(false)
+
+    const reverseMapbox = async (url: string) => {
       try {
-        const response = await fetch(`https://api.mapbox.com/search/geocode/v6/reverse?${params}`, { signal: controller.signal })
-        if (response.ok) {
-          const data = await response.json() as { features: MapboxReverseFeature[] }
-          details = mapboxAddress(data.features)
-          succeeded = true
+        const response = await fetch(url, { signal: controller.signal })
+        if (!response.ok) return undefined
+        const data = await response.json() as { features: MapboxReverseFeature[] }
+        return mapboxAddress(data.features)
+      } catch { return undefined }
+    }
+    const fillMissing = (details: LocationAddress, fallback?: LocationAddress): LocationAddress => ({
+      address: details.address || fallback?.address || '',
+      neighborhood: details.neighborhood || fallback?.neighborhood || '',
+      city: details.city || fallback?.city || '',
+    })
+
+    try {
+      let details = knownAddress ?? { address: '', neighborhood: '', city: '' }
+      if (!details.neighborhood || !details.address || !details.city) {
+        const params = new URLSearchParams({ access_token: token, language: 'es', country: 'bo' })
+        const reverseParams = new URLSearchParams(params)
+        reverseParams.set('longitude', String(coordinates.longitude))
+        reverseParams.set('latitude', String(coordinates.latitude))
+        details = fillMissing(details, await reverseMapbox(`https://api.mapbox.com/search/geocode/v6/reverse?${reverseParams}`))
+        if (!controller.signal.aborted && (!details.neighborhood || !details.address)) {
+          details = fillMissing(details, await reverseMapbox(`https://api.mapbox.com/geocoding/v5/mapbox.places/${coordinates.longitude},${coordinates.latitude}.json?${params}`))
         }
-      } catch { if (controller.signal.aborted) return }
-      if (!details.neighborhood && !controller.signal.aborted) {
-        const fallbackParams = new URLSearchParams({ access_token: token, language: 'es', country: 'bo' })
-        try {
-          const response = await fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${coordinates.longitude},${coordinates.latitude}.json?${fallbackParams}`, { signal: controller.signal })
-          if (response.ok) {
-            const data = await response.json() as { features: MapboxReverseFeature[] }
-            const fallback = mapboxAddress(data.features)
-            details = { address: details.address || fallback.address, neighborhood: details.neighborhood || fallback.neighborhood, city: details.city || fallback.city }
-            succeeded = true
-          }
-        } catch { if (controller.signal.aborted) return }
       }
       if (controller.signal.aborted) return
-      if (!succeeded) throw new Error()
-      details = { address: details.address || knownAddress?.address || '', neighborhood: details.neighborhood || knownAddress?.neighborhood || '', city: details.city || knownAddress?.city || '' }
-      current.current.onAddressChange?.(details, baseline)
-    } catch {
-      if (!controller.signal.aborted) setLocationMessage('El punto quedó seleccionado, pero no pudimos completar la dirección. Puedes ingresar los datos debajo.')
-    } finally { if (!controller.signal.aborted) setLocating(false) }
+
+      if (!details.neighborhood && sessionToken) {
+        const suggested = await suggestPropertyZone(sessionToken, coordinates, controller.signal).catch(() => null)
+        if (controller.signal.aborted) return
+        if (suggested && suggested.toLocaleLowerCase() !== (details.city || baseline.city).toLocaleLowerCase()) {
+          details.neighborhood = suggested
+          setZoneFromGeoapify(true)
+        }
+      }
+      if (details.address || details.city || details.neighborhood) current.current.onAddressChange?.(details, baseline)
+      if (!details.neighborhood) setLocationMessage('El punto quedó seleccionado. Revisa o completa la zona o barrio debajo.')
+      else if (!details.address) setLocationMessage('El punto quedó seleccionado. Revisa o completa la dirección debajo.')
+    } finally {
+      if (!controller.signal.aborted) setLocating(false)
+    }
   }
   const selectPointRef = useRef(selectPoint)
   selectPointRef.current = selectPoint
@@ -254,7 +271,8 @@ export default function MapboxPropertyLocationMap({ value, operation, onChange, 
   if (!token) return <p role="status" className="form-error">El mapa no está disponible. Falta configurar el acceso a Mapbox.</p>
   return <div ref={mapPanel} className={`property-location-map${expanded ? ' is-expanded' : ''}`} role={expanded ? 'dialog' : undefined} aria-modal={expanded ? true : undefined} aria-label={expanded ? 'Mapa de la propiedad ampliado' : undefined}>
 
-    {onChange && (locating || locationMessage) && <p className="map-geocoding-status" role="status">{locating ? 'Buscando ubicación en Mapbox…' : locationMessage}</p>}
+    {onChange && (locating || locationMessage) && <p className="map-geocoding-status" role="status">{locating ? 'Buscando datos de ubicación…' : locationMessage}</p>}
+    {onChange && zoneFromGeoapify && <p className="map-geocoding-status" role="status">Zona sugerida por <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></p>}
     {onChange && <div className="map-search">
       <label htmlFor="map-search">Buscar dirección o zona</label>
       <div className="property-icon-control"><Icon name="search" className="property-control-icon" /><input id="map-search" value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); if (e.key === 'Escape') setSearch('') }} placeholder="Ej. Cala Cala, Cochabamba" autoComplete="off" /></div>

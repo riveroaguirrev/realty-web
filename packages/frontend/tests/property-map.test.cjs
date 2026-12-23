@@ -71,3 +71,20 @@ test('Explore restores only filters with visible controls', () => {
   assert.deepEqual(readExploreFilters(new URLSearchParams('bedroomsMin=0&bathroomsMin=1.5')), {})
   assert.deepEqual(readExploreFilters(new URLSearchParams('bedroomsMin=7')), { bedroomsMin: 7 })
 })
+
+test('a saved zone survives navigation to and from the map without geographic bounds', () => {
+  const location = locations.savedPropertyLocation({ city: 'Cochabamba', zone: 'Queru Queru' })
+  const params = new URLSearchParams(Object.entries(location).filter(([, value]) => value !== undefined))
+  assert.deepEqual(readMapFilters(params), { city: 'Cochabamba', zone: 'Queru Queru' })
+  assert.deepEqual(readExploreFilters(params), { city: 'Cochabamba', zone: 'Queru Queru' })
+})
+
+test('a Mapbox address produces a nearby area and clears any selected zone', () => {
+  const location = locations.mapboxPropertyLocation({
+    center: [-66.153, -17.373], place_type: ['address'], place_name: 'Parque Fidel Anze Norte 555, Cochabamba',
+  })
+  assert.equal(location.zone, undefined)
+  assert.equal(location.locationQuery, undefined)
+  assert.equal(locations.validSearchBounds(location), true)
+  assert.ok(location.west < -66.153 && location.east > -66.153)
+})

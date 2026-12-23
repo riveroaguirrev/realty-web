@@ -42,3 +42,26 @@ export function mapboxAddress(features: MapboxReverseFeature[]): LocationAddress
     city,
   }
 }
+
+export interface MapboxForwardFeature {
+  id: string
+  geometry: { coordinates: [number, number] }
+  properties: {
+    name: string
+    full_address?: string
+    feature_type: string
+    context?: Record<string, { name?: string }>
+  }
+}
+
+export function mapboxForwardPlace(feature: MapboxForwardFeature): MapboxPlace {
+  const { name, full_address, feature_type, context } = feature.properties
+  return {
+    id: feature.id,
+    text: name,
+    place_name: full_address ?? [name, context?.place?.name].filter(Boolean).join(', '),
+    center: feature.geometry.coordinates,
+    place_type: [feature_type],
+    context: Object.entries(context ?? {}).map(([type, details]) => ({ id: `${type}.`, text: details.name ?? '' })),
+  }
+}
