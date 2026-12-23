@@ -1,3 +1,15 @@
+# Agenda de visitas publicada el 23 de diciembre de 2026
+
+Producción publicada desde el commit `528ced1ddbf8300bc41e4514eb8ecf2236008836` de la rama local `release/agenda-visitas`. Esta versión integra la agenda con los 278 archivos de la versión anterior verificados por contenido y conserva las amenidades y los tipos de inmueble publicados.
+
+El backend `dpl_ZSZwBfHiXoa36tUYAv5mFSf6s1mt` y el frontend `dpl_8beWLv5ctgbjp1ST1Seub1ijkF9k` están en `READY` con los dominios de producción asignados. La página de acceso y las comprobaciones de salud directa y por el proxy responden HTTP 200. La consulta agregada de logs no encontró grupos de errores o fallos fatales en los nuevos despliegues durante la comprobación.
+
+Se aplicaron las dos migraciones aditivas de visitas mediante el editor SQL de Supabase en una transacción, con bloqueo y comprobación previa del historial. Se registraron los checksums exactos de los archivos SQL en el historial de Prisma. La verificación posterior confirmó ambas migraciones completas, RLS habilitado y ausencia de permisos de lectura o escritura para los roles de navegador `anon` y `authenticated`.
+
+La comprobación local terminó con 52 pruebas aprobadas y 9 omitidas. Los tipos de backend y frontend y la compilación del frontend aprobaron. Las pruebas de navegador con datos simulados verificaron filtros del director y navegación entre propiedad y calendario.
+
+La verificación autenticada de visitas en producción está pendiente porque la revisión automática bloqueó el acceso potencial a citas privadas. El push de la rama de publicación está pendiente por el fallo DNS del entorno. Los cambios de agenda previos al merge están en GitHub en `feat/agenda-visitas`.
+
 # Publicación de seguridad del 19 de noviembre de 2026
 
 El frontend actualizado está publicado en el proyecto existente `realty-web`, despliegue `dpl_GrDsHSRjqeyod9fLmJx4GokRk5Qn`. El dominio de producción responde HTTP 200 en `/auth/login`.

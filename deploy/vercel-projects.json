@@ -6,18 +6,18 @@
     "name": "realty-api",
     "url": "https://realty-api-century21urbanbo-9375s-projects.vercel.app",
     "rootDirectory": "packages/backend",
-    "deploymentId": "dpl_3yVFeuafy8HAQirZL1CrF26SzDGi",
-    "deploymentUrl": "https://realty-atlkmkji8-century21urbanbo-9375s-projects.vercel.app",
+    "deploymentId": "dpl_ZSZwBfHiXoa36tUYAv5mFSf6s1mt",
+    "deploymentUrl": "https://realty-1qs36zmk7-century21urbanbo-9375s-projects.vercel.app",
     "status": "READY",
     "promoted": true,
     "healthVerified": true,
-    "previousDeploymentId": "dpl_EUkXrZBcJy3hnJbVXQPiqL8KXGhD",
+    "previousDeploymentId": "dpl_FZsr4uePnZLm4Us4CoJ42EGYvPf6",
     "nextVersion": "16.4.6",
     "reactVersion": "19.3.1",
     "source": {
-      "baseCommit": "96da6ec2a55e1263bcd281a22b3d4e2e3f7d3e82",
+      "baseCommit": "528ced1ddbf8300bc41e4514eb8ecf2236008836",
       "dirty": false,
-      "files": 274
+      "files": 296
     },
     "signupVerificationRequired": false
   },
@@ -26,8 +26,8 @@
     "name": "realty-web",
     "url": "https://realty-web-century21urbanbo-9375s-projects.vercel.app",
     "rootDirectory": "packages/frontend",
-    "deploymentId": "dpl_ETHPQyzAn6CreTwpPZzah6v8fHi5",
-    "deploymentUrl": "https://realty-f4ugx3yr5-century21urbanbo-9375s-projects.vercel.app",
+    "deploymentId": "dpl_8beWLv5ctgbjp1ST1Seub1ijkF9k",
+    "deploymentUrl": "https://realty-16ni2l7ul-century21urbanbo-9375s-projects.vercel.app",
     "status": "READY",
     "promoted": true,
     "loginPageVerified": true,
@@ -35,44 +35,43 @@
     "publicRoutesVerified": true,
     "authCookieVerified": true,
     "source": {
-      "baseCommit": "96da6ec2a55e1263bcd281a22b3d4e2e3f7d3e82",
+      "baseCommit": "528ced1ddbf8300bc41e4514eb8ecf2236008836",
       "dirty": false,
-      "files": 274
+      "files": 296
     },
-    "previousDeploymentId": "dpl_EvxciYnipjUJndqDCnKxuKtvPKYG",
+    "previousDeploymentId": "dpl_2GYiBGCSw1nRSqeYDMAMspXhmxqp",
     "registrationPageVerified": true,
     "userTypeSelectorRemoved": true
   },
   "source": {
-    "baseCommit": "96da6ec2a55e1263bcd281a22b3d4e2e3f7d3e82",
+    "baseCommit": "528ced1ddbf8300bc41e4514eb8ecf2236008836",
     "dirty": false,
-    "files": 274
+    "files": 296
   },
-  "lastVerifiedDate": "2026-11-24",
+  "lastVerifiedDate": "2026-12-23",
   "release": {
-    "date": "2026-11-24",
+    "date": "2026-12-23",
     "status": "PUBLISHED",
     "frontendPublished": true,
     "backendPublished": true,
     "source": "committed-source-upload",
-    "commit": "96da6ec2a55e1263bcd281a22b3d4e2e3f7d3e82",
-    "localTestsPassed": 43,
+    "commit": "528ced1ddbf8300bc41e4514eb8ecf2236008836",
+    "localTestsPassed": 52,
+    "integrationTestsSkipped": 9,
     "frontendTypeCheckPassed": true,
     "backendTypeCheckPassed": true,
     "productionMigrationsApplied": [
-      "20261124060000_message_attachments",
-      "20261124070000_requirement_visibility"
+      "202612210001_property_visits",
+      "202612210002_visiting_advisor_name"
     ],
-    "productionDatabaseQueriesVerified": true,
-    "temporaryMigrationSandboxStopped": true,
-    "automaticGitDeploymentEnabled": false,
-    "automaticGitDeploymentBlocker": "Vercel GitHub connection lacks write/admin access to riveroaguirrev/realty-web",
-    "authenticatedProductionFlowsVerified": false,
-    "testsPassed": 86,
-    "integrationTestsSkipped": 6,
+    "productionMigrationHistoryVerified": true,
+    "productionRLSVerified": true,
     "productionLoginHttpStatus": 200,
     "productionApiHealthHttpStatus": 200,
     "productionProxyHealthHttpStatus": 200,
-    "additionalMigrationsRequired": false
+    "authenticatedProductionFlowsVerified": false,
+    "authenticatedVerificationBlocker": "Automatic approval review blocked fetching private appointment data without explicit approval.",
+    "githubReleaseBranch": "release/agenda-visitas",
+    "githubReleasePushed": false
   }
 }
