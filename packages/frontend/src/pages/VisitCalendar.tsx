@@ -90,10 +90,7 @@ export function VisitCalendar() {
   const selectedVisits = byDay.get(selectedDay) ?? []
 
   return <div className="visit-calendar-page">
-    <header className="visit-page-heading">
-      <div><span className="visit-heading-icon"><Icon name="calendar" width="25" height="25" /></span><h1>Agenda de visitas</h1></div>
-      <button type="button" className="button button-primary" onClick={() => setCreating(true)}><Icon name="plus" /> Nueva visita</button>
-    </header>
+    <h1 className="sr-only">Agenda de visitas</h1>
     {directorOrganizationId && accessToken && <VisitScopeFilter token={accessToken} organizationId={directorOrganizationId}
       value={filter} onChange={next => { setSelectedFilter(next); setConfirmCancel(null); cancel.reset() }} />}
     {feedback && <p className="visit-feedback" role="status"><Icon name="check" />{feedback}</p>}
@@ -105,6 +102,7 @@ export function VisitCalendar() {
             <button type="button" className="button button-secondary" onClick={() => selectDay(today)}>Hoy</button>
             <button type="button" aria-label="Mes anterior" onClick={() => moveMonth(-1)}><Icon name="chevronLeft" /></button>
             <button type="button" aria-label="Mes siguiente" onClick={() => moveMonth(1)}><Icon name="chevronRight" /></button>
+            <button type="button" className="button button-primary visit-new-button" onClick={() => setCreating(true)}><Icon name="plus" />Nueva visita</button>
           </div>
         </header>
         <div className="visit-calendar-grid">

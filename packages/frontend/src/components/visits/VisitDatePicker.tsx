@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { visitInstant } from '@shared/types/visits'
 import { Icon } from '@/components/ui/Icon'
 import './VisitDatePicker.css'
@@ -21,6 +21,7 @@ export function VisitDatePicker({ defaultValue, minDate }: { defaultValue: strin
   const [focusedDay, setFocusedDay] = useState(initial)
   const [open, setOpen] = useState(false)
   const id = useId()
+  const picker = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const calendar = useRef<HTMLDivElement>(null)
   const first = new Date(`${month}-01T12:00:00Z`)
@@ -31,6 +32,47 @@ export function VisitDatePicker({ defaultValue, minDate }: { defaultValue: strin
     const day = index - offset + 1
     return day > 0 && day <= last.getUTCDate() ? `${month}-${String(day).padStart(2, '0')}` : null
   })
+
+  useLayoutEffect(() => {
+    if (!open || !calendar.current || !trigger.current) return
+    const popup = calendar.current
+    popup.setAttribute('popover', 'manual')
+    popup.showPopover()
+    const position = () => {
+      const anchor = trigger.current?.getBoundingClientRect()
+      if (!anchor) return
+      const { width, height } = popup.getBoundingClientRect()
+      const viewportHeight = window.visualViewport?.height ?? window.innerHeight
+      const below = anchor.bottom + 8
+      const top = below + height <= viewportHeight - 12 ? below : Math.max(12, anchor.top - height - 8)
+      popup.style.top = `${Math.min(top, Math.max(12, viewportHeight - height - 12))}px`
+      popup.style.left = `${Math.max(12, Math.min(anchor.left, window.innerWidth - width - 12))}px`
+    }
+    position()
+    window.addEventListener('resize', position)
+    window.addEventListener('scroll', position, true)
+    const observer = new ResizeObserver(position)
+    observer.observe(popup)
+    return () => {
+      window.removeEventListener('resize', position)
+      window.removeEventListener('scroll', position, true)
+      observer.disconnect()
+      popup.hidePopover()
+    }
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    const dismiss = (event: Event) => {
+      if (event.target instanceof Node && !picker.current?.contains(event.target)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', dismiss)
+    document.addEventListener('focusin', dismiss)
+    return () => {
+      document.removeEventListener('pointerdown', dismiss)
+      document.removeEventListener('focusin', dismiss)
+    }
+  }, [open])
 
   function focusDate(day: string) {
     setFocusedDay(day)
@@ -64,7 +106,13 @@ export function VisitDatePicker({ defaultValue, minDate }: { defaultValue: strin
     setFocusedDay(firstAvailable)
   }
 
-  return <div className="visit-date-picker">
+  return <div ref={picker} className="visit-date-picker" onKeyDown={event => {
+    if (!open || event.key !== 'Escape') return
+    event.preventDefault()
+    event.stopPropagation()
+    setOpen(false)
+    trigger.current?.focus()
+  }}>
     <div className="visit-date-control">
       <label htmlFor={`${id}-trigger`}>Fecha</label>
       <input name="date" type="hidden" value={value} />
@@ -79,8 +127,7 @@ export function VisitDatePicker({ defaultValue, minDate }: { defaultValue: strin
         }}>
         <span id={`${id}-value`}>{fullDate.format(new Date(`${value}T12:00:00Z`))}</span><Icon name="calendar" />
       </button>
-    </div>
-    {open && <div ref={calendar} className="visit-date-calendar" id={`${id}-calendar`} role="group" aria-label="Elegir fecha de la visita"
+    {open && <div ref={calendar} className="visit-date-calendar" id={`${id}-calendar`} role="dialog" aria-label="Elegir fecha de la visita"
       onKeyDown={event => {
         if (event.key !== 'Escape') return
         event.preventDefault()
@@ -106,5 +153,6 @@ export function VisitDatePicker({ defaultValue, minDate }: { defaultValue: strin
       </div>
       <footer><button type="button" onClick={() => choose(minDate)}>Hoy</button><button type="button" onClick={() => { setOpen(false); trigger.current?.focus() }}>Cerrar calendario</button></footer>
     </div>}
+    </div>
   </div>
 }
