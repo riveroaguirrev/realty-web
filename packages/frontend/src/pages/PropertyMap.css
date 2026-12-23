@@ -107,7 +107,6 @@
   .map-toolbar-buttons { gap: 6px; }
   .map-toolbar-buttons .button { padding: 8px; font-size: 11px; }
   .map-toolbar-buttons .button svg { width: 16px; height: 16px; }
-  .map-toolbar-buttons > .icon-button { display: none; }
   .map-page .filter-basic { grid-template-columns: 1fr 1fr; }
   .map-page .filter-basic > :first-child { grid-column: 1 / -1; }
   .map-page .filter-basic > .button { grid-column: 1 / -1; }
@@ -159,3 +158,18 @@
 .map-shape-key { color: #647180; font-size: 9px; }
 .map-shape-key .map-legend-cluster { background: #647180; }
 @media (max-width: 600px) { .discovery-map .map-legend { padding: 8px 10px; } }
+
+/* The map uses the same compact controls and operation tabs as Explore. */
+.map-page .filter-basic > .field { position: relative; }
+.map-page .filter-basic .search-field-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); z-index: 1; pointer-events: none; color: var(--swiss-ink); }
+.map-page .filter-basic .field > label, .map-page .filter-basic .city-autocomplete > label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.map-page .filter-panel .filter-basic input, .map-page .filter-basic .filter-select > .filter-select-trigger { padding-left: 39px; }
+.map-page .filter-toolbar { align-items: center; flex-wrap: wrap; justify-content: flex-start; gap: 10px; }
+.map-page .search-operation-tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid #d6d3d0; border-radius: 24px; }
+.map-page .search-operation-tabs button { border: 0; border-radius: 20px; padding: 8px 12px; background: transparent; color: var(--swiss-ink); font-size: 12px; }
+.map-page .search-operation-tabs button[aria-pressed=true] { background: #ebd8c3; font-weight: 600; }
+.map-page .filter-toolbar > .text-link:last-child { margin-left: auto; }
+@media (max-width: 600px) {
+  .map-page .search-operation-tabs { width: 100%; }
+  .map-page .search-operation-tabs button { flex: 1; padding: 8px 5px; font-size: 11px; }
+}
