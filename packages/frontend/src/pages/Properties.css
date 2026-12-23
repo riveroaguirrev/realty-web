@@ -72,18 +72,19 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  width: calc(100% - 30px);
+  flex: 1 0 100%;
+  width: 100%;
   min-height: 40px;
   padding: 8px 12px;
-  margin: 6px 15px 12px;
+  margin: 0;
   border: 1px solid #c7d4e0;
   border-radius: 9px;
-  color: #18324b;
-  background: #f5f8fb;
+  color: #fff;
+  background: #18324b;
   font-size: 13px;
   font-weight: 650;
 }
-.property-visit-button:hover { background: #eaf0f6; border-color: #a9bfd2; }
+.property-visit-button:hover { background: #244962; border-color: #244962; }
 .my-properties-page .my-properties-list .property-management-panel {
   display: flex;
   flex-direction: column;
@@ -105,3 +106,15 @@
     border-radius: 0 0 15px 15px;
   }
 }
+
+.my-properties-page .managed-property .property-management { flex-wrap: wrap; }
+.my-properties-page .my-properties-list .property-management { flex-direction: column; align-items: stretch; }
+.my-properties-page .my-properties-grid .managed-property { display: flex; flex-direction: column; }
+.my-properties-page .my-properties-grid .managed-property > .property-card.realty-property-card[data-operation] { flex: 1; height: auto; }
+.my-properties-page .my-properties-grid .property-management-panel { flex-shrink: 0; }
+.my-properties-page .property-management .property-visit-button { flex-basis: 100%; order: -1; }
+.my-properties-page .my-properties-list .property-management .property-visit-button { flex: none; }
+
+.my-properties-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.my-properties-heading .my-properties-actions .button { min-height: 44px; border-radius: 10px; font-size: 14px; }
+@media (max-width: 480px) { .my-properties-actions { width: 100%; } .my-properties-actions .button { flex: 1; width: auto; } }

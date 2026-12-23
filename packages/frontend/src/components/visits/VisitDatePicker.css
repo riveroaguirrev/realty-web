@@ -1,0 +1,22 @@
+.visit-date-picker { display: contents; }
+.visit-date-control { min-width: 0; order: 1; }
+.visit-dialog .visit-date-control input[type=hidden] { display: none; }
+.visit-date-trigger { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 48px; margin-top: 6px; padding: 9px 10px; border: 1px solid #bccbd8; border-radius: 8px; color: #18324b; background: #fff; text-align: left; font-size: 15px; line-height: 1.35; }
+.visit-date-trigger svg { flex-shrink: 0; }
+.visit-date-trigger[aria-expanded=true] { border-color: #3b6c94; box-shadow: 0 0 0 2px #e1edf6; }
+.visit-time-field { order: 2; }
+.visit-date-calendar { grid-column: 1 / -1; order: 3; min-width: 0; padding: 14px; border: 1px solid #cbdce9; border-radius: 13px; background: #f8fbfd; }
+.visit-date-calendar header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.visit-date-calendar h3 { margin: 0; color: #18324b; font-size: 18px; font-weight: 700; text-transform: capitalize; }
+.visit-date-calendar header > div { display: flex; gap: 3px; }
+.visit-date-calendar header button { display: grid; place-items: center; width: 42px; min-height: 42px; border-radius: 8px; background: #fff; color: #305a7e; }
+.visit-date-calendar button:disabled { opacity: .35; cursor: default; }
+.visit-date-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.visit-date-weekday { padding: 5px 0; color: #52677b; font-size: 12px; font-weight: 650; text-align: center; }
+.visit-date-days > button { min-width: 0; min-height: 46px; padding: 4px; border: 1px solid transparent; border-radius: 9px; color: #18324b; background: #fff; font-size: 17px; font-weight: 650; }
+.visit-date-days > button:not(:disabled):hover { background: #e4eff7; border-color: #8fb0ca; }
+.visit-date-days > button[aria-current=date] { border-color: #9cb6cb; }
+.visit-date-days > button[aria-pressed=true] { background: #18324b; color: #fff; border-color: #18324b; }
+.visit-date-calendar footer { display: flex; justify-content: space-between; gap: 10px; margin-top: 12px; }
+.visit-date-calendar footer button { min-height: 38px; color: #305f85; font-size: 13px; font-weight: 650; }
+@media (max-width: 420px) { .visit-date-calendar { padding: 9px; } .visit-date-days { gap: 2px; } .visit-date-days > button { min-height: 44px; font-size: 16px; } .visit-date-trigger { font-size: 14px; } }

@@ -22,6 +22,7 @@ export const Properties = () => {
   const [view, setView] = useState<'grid' | 'list'>('grid')
   const [deleting, setDeleting] = useState<string | null>(null)
   const [visitProperty, setVisitProperty] = useState<Property | null>(null)
+  const [creatingVisit, setCreatingVisit] = useState(false)
   const [scheduled, setScheduled] = useState<PropertyVisit | null>(null)
   const [error, setError] = useState<string | null>(null)
   const { data, isLoading, isFetching, isError, refetch } = useQuery({ queryKey: ['my-properties', accessToken, page, status], queryFn: () => propertyAPI.getMyPropertiesPage(accessToken!, page, 12, status), enabled: !!accessToken })
@@ -39,7 +40,11 @@ export const Properties = () => {
   }
   return <div className="my-properties-page"><div className="page-heading my-properties-heading">
     <div className="my-properties-title"><span className="my-properties-icon"><Icon name="home" width="25" height="25" /></span><h1>Mis propiedades</h1></div>
-    <Link to="/properties/create" className="button button-primary new-property-button"><Icon name="plus" />Nueva propiedad</Link>
+    <div className="my-properties-actions">
+      <button type="button" className="button button-secondary" aria-haspopup="dialog"
+        onClick={() => { setVisitProperty(null); setCreatingVisit(true) }}><Icon name="calendar" />Agendar visita</button>
+      <Link to="/properties/create" className="button button-primary new-property-button"><Icon name="plus" />Nueva propiedad</Link>
+    </div>
   </div>
     {scheduled && <div className="property-visit-feedback" role="status">
       <Icon name="check" /> <span>Visita agendada para {scheduled.property.title}.</span>
@@ -57,18 +62,18 @@ export const Properties = () => {
         <div className="property-management-panel">
           <div className="property-management">
             <PropertyStatusControl token={accessToken!} property={property} compact />
+            <button type="button" className="property-visit-button" aria-haspopup="dialog"
+              aria-label={`Agendar visita para ${property.title}`}
+              onClick={() => { setVisitProperty(property); setCreatingVisit(true) }}><Icon name="calendar" width="17" height="17" />Agendar visita</button>
             <div className="property-management-actions">
               <Link to={`/properties/${property.id}/edit`} className="property-management-edit"><Icon name="edit" width="15" height="15" />Editar</Link>
               <button type="button" className="property-management-delete" aria-label={`Eliminar ${property.title}`} title="Eliminar propiedad" disabled={!!deleting} onClick={() => remove(property)}>{deleting === property.id ? <span className="property-delete-pending" role="status" aria-label="Eliminando propiedad">…</span> : <Icon name="trash" width="17" height="17" />}</button>
             </div>
           </div>
-          <button type="button" className="property-visit-button" aria-haspopup="dialog"
-            aria-label={`Agendar visita para ${property.title}`}
-            onClick={() => setVisitProperty(property)}><Icon name="calendar" width="17" height="17" />Agendar visita</button>
         </div>
       </div>)}</div>}
     <Pagination page={currentPage} totalPages={data?.totalPages || 0} onChange={changePage} disabled={isFetching || !!deleting} />
-    {visitProperty && accessToken && <VisitDialog token={accessToken} property={visitProperty}
-      onClose={() => setVisitProperty(null)} onSaved={visit => { setScheduled(visit); setVisitProperty(null) }} />}
+    {creatingVisit && accessToken && <VisitDialog token={accessToken} property={visitProperty ?? undefined}
+      onClose={() => setCreatingVisit(false)} onSaved={visit => { setScheduled(visit); setCreatingVisit(false) }} />}
   </div>
 }

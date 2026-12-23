@@ -6,6 +6,7 @@ import { visitDayKey } from '@shared/types/visits'
 import { Icon } from '@/components/ui/Icon'
 import { visitsAPI, visitsKey } from '@/services/visits'
 import { getErrorMessage } from '@/utils/errorMessage'
+import { VisitDatePicker } from './VisitDatePicker'
 import './VisitDialog.css'
 
 const MANUAL_ADVISOR = 'manual-advisor-name'
@@ -84,8 +85,8 @@ export function VisitDialog({ token, property, date, onClose, onSaved }: VisitDi
               </select>}
           </label>
           <div className="visit-fields-row">
-            <label>Fecha<input name="date" type="date" defaultValue={date && date >= today ? date : today} min={today} required /></label>
-            <label>Hora de Bolivia<input name="time" type="time" required /></label>
+            <VisitDatePicker defaultValue={date || today} minDate={today} />
+            <label className="visit-time-field">Hora de Bolivia<input name="time" type="time" required /></label>
           </div>
           <label>Asesor visitante <span>(opcional)</span>
             <select name="advisorChoice" value={advisorChoice} onChange={event => setAdvisorChoice(event.target.value)}>
