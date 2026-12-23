@@ -1,3 +1,7 @@
+# Filtros de Explorar y mapa — 23 de diciembre de 2026
+
+Frontend publicado en `dpl_8gFL8WVLfVi8hn7xbFgqDeXqixHZ`, código `130552992bf15bb269e81f5c964345dd8796f6df`. Las dos vistas usan los mismos controles compactos y filtros aplicados; se conserva la modificación de ubicación de `7cb3041`. Pruebas con datos simulados a 1390 y 393 px verificaron los valores y la navegación. La compilación y los tipos pasaron; acceso y salud por proxy responden HTTP 200. El mapa solo representa propiedades con ubicación. No se verificaron datos autenticados de producción.
+
 # Formulario de visitas y calendario — 23 de diciembre de 2026
 
 Publicado en producción el frontend `dpl_2kb7Nq7g9z9EuhZQ4jnYTyX44Tho` desde `a1df1ba02f850df27cc8ade96a8bb2573e124872` y el backend `dpl_DFzJvKBd5KYpLHNefvocMVp79xo2` desde `879ef365d2e0b53c763b9f91d20a49f9ee5d6d09`. Ambos terminaron READY y recibieron sus dominios estables. Acceso, salud directa y salud por proxy responden 200.

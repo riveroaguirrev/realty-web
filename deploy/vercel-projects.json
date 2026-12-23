@@ -26,8 +26,8 @@
     "name": "realty-web",
     "url": "https://realty-web-century21urbanbo-9375s-projects.vercel.app",
     "rootDirectory": "packages/frontend",
-    "deploymentId": "dpl_2kb7Nq7g9z9EuhZQ4jnYTyX44Tho",
-    "deploymentUrl": "https://realty-623ii9cfe-century21urbanbo-9375s-projects.vercel.app",
+    "deploymentId": "dpl_8gFL8WVLfVi8hn7xbFgqDeXqixHZ",
+    "deploymentUrl": "https://realty-geckk9s49-century21urbanbo-9375s-projects.vercel.app",
     "status": "READY",
     "promoted": true,
     "loginPageVerified": true,
@@ -35,16 +35,16 @@
     "publicRoutesVerified": true,
     "authCookieVerified": true,
     "source": {
-      "baseCommit": "a1df1ba02f850df27cc8ade96a8bb2573e124872",
+      "baseCommit": "130552992bf15bb269e81f5c964345dd8796f6df",
       "dirty": false,
       "files": 302
     },
-    "previousDeploymentId": "dpl_5BegTjL7w4p4chongPBF7KE5VEYU",
+    "previousDeploymentId": "dpl_9dh4QcKrtAHetL5C2DYinfBHw9Zo",
     "registrationPageVerified": true,
     "userTypeSelectorRemoved": true
   },
   "source": {
-    "baseCommit": "a1df1ba02f850df27cc8ade96a8bb2573e124872",
+    "baseCommit": "130552992bf15bb269e81f5c964345dd8796f6df",
     "dirty": false,
     "files": 302
   },
@@ -55,7 +55,7 @@
     "frontendPublished": true,
     "backendPublished": true,
     "source": "committed-source-upload",
-    "commit": "a1df1ba02f850df27cc8ade96a8bb2573e124872",
+    "commit": "130552992bf15bb269e81f5c964345dd8796f6df",
     "localTestsPassed": 52,
     "integrationTestsSkipped": 9,
     "frontendTypeCheckPassed": true,
@@ -114,6 +114,17 @@
       "popupDoesNotExpandFormVerified": true,
       "duplicateCalendarHeadingRemoved": true,
       "preservedGeoapifyCommit": "e0978d4"
+    },
+    "mapExploreFilters": {
+      "date": "2026-12-23",
+      "status": "PUBLISHED",
+      "frontendDeploymentId": "dpl_8gFL8WVLfVi8hn7xbFgqDeXqixHZ",
+      "mockBrowserWidthsVerified": [
+        1390,
+        393
+      ],
+      "retainsFiltersAcrossViews": true,
+      "preservesLocationUpdate": true
     }
   }
 }
